@@ -149,6 +149,7 @@ body.dark .menu-item{color:#e9edef;border-bottom-color:#2f3e46}
   </div>
 </div>
 <script>
+const ADMIN_USER = "hossam";
 const BASE = "https://xbcfoaaphvmqjohhineh" + ".supabase.co/rest/v1";
 const SB_URL = BASE + "/messages";
 const USERS_URL = BASE + "/users";
@@ -163,6 +164,10 @@ let user = "", myAvatar = "", partner = "", partnerAvatar = "", currentRoom = ""
 let msgs = [], usersMap = {}, lastStr = "", lastMsgCount = -1, sel = new Set(), act = null;
 let timer = null, usersTimer = null, typingTimeout = null;
 
+function isAdmin() {
+  return user.trim().toLowerCase() === ADMIN_USER.toLowerCase();
+}
+
 function getRoomId(u1, u2) {
   return [u1.trim().toLowerCase(), u2.trim().toLowerCase()].sort().join("__");
 }
@@ -175,7 +180,6 @@ function setAvatarEl(el, name, imgData) {
   }
 }
 
-// صوت تنبيه ناعم عند وصول رسالة جديدة
 function playBeep() {
   try {
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -195,7 +199,7 @@ function playBeep() {
 async function doLogin() {
   const v = document.getElementById("loginInput").value.trim();
   const p = document.getElementById("passInput").value.trim();
-  if (!v || !p) { alert("من فضلك اكتب الاسم والرقم السري معاً"); return; }
+  if (!v || !p) { alert("من فضلك اكتب الاسم أو الرقم السري معاً"); return; }
 
   const btn = document.getElementById("loginBtn");
   btn.innerText = "جاري التحقق...";
@@ -228,7 +232,7 @@ async function doLogin() {
     try { localStorage.setItem("h_user", user); localStorage.setItem("h_pass", p); } catch(e) {}
     document.getElementById("loginScreen").style.display = "none";
     setAvatarEl(document.getElementById("myAvatar"), user, myAvatar);
-    document.getElementById("myTitle").innerText = "مرحباً " + user;
+    document.getElementById("myTitle").innerText = (isAdmin() ? "👑 " : "") + "مرحباً " + user;
     showContacts();
   } catch(e) {
     alert("خطأ في الاتصال، حاول مرة أخرى");
@@ -273,24 +277,42 @@ function backToContacts() { showContacts(); }
 
 async function loadUsers() {
   if (!user || partner) return;
-  let list = [];
+  let dbList = [];
   try {
     const r = await fetch(USERS_URL + "?select=*&order=id.desc&t=" + Date.now(), { headers: HEADERS, cache: "no-store" });
     if (r.ok) {
       const data = await r.json();
       usersMap = {};
-      data.forEach(x => { usersMap[x.name.toLowerCase()] = x; list.push(x.name); });
+      data.forEach(x => { usersMap[x.name.toLowerCase()] = x; dbList.push(x.name); });
     }
   } catch(e) {}
 
   let localSaved = [];
   try { localSaved = JSON.parse(localStorage.getItem("h_contacts_" + user) || "[]"); } catch(e) {}
-  const allNames = Array.from(new Set([...localSaved, ...list])).filter(n => n && n.toLowerCase() !== user.toLowerCase());
+
+  // لو إنت الأدمن (hossam) تشوف كل المسجلين في الداتابيز + المحفوظين عندك
+  // لو يوزر عادي يشوف فقط الأشخاص اللي ضافهم بالاسم/الرقم + اللي بعتوله رسايل
+  let allNames = [];
+  if (isAdmin()) {
+    allNames = Array.from(new Set([...localSaved, ...dbList])).filter(n => n && n.toLowerCase() !== user.toLowerCase());
+  } else {
+    let incomingSenders = [];
+    try {
+      const mr = await fetch(`${SB_URL}?select=u,room&room=ilike.*${encodeURIComponent(user.toLowerCase())}*&t=${Date.now()}`, { headers: HEADERS, cache: "no-store" });
+      if (mr.ok) {
+        const mdata = await mr.json();
+        mdata.forEach(m => { if (m.u && m.u.toLowerCase() !== user.toLowerCase()) incomingSenders.push(m.u); });
+      }
+    } catch(e) {}
+    allNames = Array.from(new Set([...localSaved, ...incomingSenders])).filter(n => n && n.toLowerCase() !== user.toLowerCase());
+  }
 
   const box = document.getElementById("contactsList");
   box.innerHTML = "";
   if (allNames.length === 0) {
-    box.innerHTML = "<p style='text-align:center;color:#777;margin-top:30px'>لا يوجد أشخاص مسجلون بعد.<br>اكتب اسم أو رقم صاحبك في الخانة بالأعلى واضغط إضافة!</p>";
+    box.innerHTML = isAdmin()
+      ? "<p style='text-align:center;color:#777;margin-top:30px'>لا يوجد مستخدمون مسجلون في قاعدة البيانات بعد.</p>"
+      : "<p style='text-align:center;color:#777;margin-top:30px'>اكتب اسم أو رقم الشخص في الخانة بالأعلى واضغط <b>+ إضافة</b> لبدء محادثة خاصة معه.</p>";
     return;
   }
 
@@ -329,7 +351,9 @@ async function deleteContact(e, targetName) {
     const saved = JSON.parse(localStorage.getItem(key) || "[]").filter(n => n.toLowerCase() !== targetName.toLowerCase());
     localStorage.setItem(key, JSON.stringify(saved));
   } catch(err) {}
-  await fetch(`${USERS_URL}?name=eq.${encodeURIComponent(targetName)}`, { method: "DELETE", headers: HEADERS }).catch(() => {});
+  if (isAdmin()) {
+    await fetch(`${USERS_URL}?name=eq.${encodeURIComponent(targetName)}`, { method: "DELETE", headers: HEADERS }).catch(() => {});
+  }
   loadUsers();
 }
 
@@ -345,247 +369,3 @@ function addManualContact() {
   } catch(e) {}
   openPrivateChat(name);
 }
-  function openPrivateChat(targetName) {
-  partner = targetName;
-  currentRoom = getRoomId(user, partner);
-  msgs = [];
-  lastStr = "";
-  lastMsgCount = -1;
-  sel.clear();
-  document.getElementById("delSelBtn").style.display = "none";
-  if (usersTimer) clearInterval(usersTimer);
-  document.getElementById("contactsScreen").style.display = "none";
-  
-  const pObj = usersMap[partner.toLowerCase()] || {};
-  setAvatarEl(document.getElementById("chatAvatar"), partner, pObj.avatar);
-  document.getElementById("chatTitle").innerText = partner;
-  document.getElementById("chatStatus").innerHTML = "🔒 محادثة خاصة مشفرة";
-  
-  load();
-  if (timer) clearInterval(timer);
-  timer = setInterval(load, 1500);
-}
-
-function doLogout() {
-  setTypingStatus("");
-  user = ""; myAvatar = ""; partner = ""; currentRoom = "";
-  try { localStorage.removeItem("h_user"); localStorage.removeItem("h_pass"); } catch(e) {}
-  if (timer) clearInterval(timer);
-  if (usersTimer) clearInterval(usersTimer);
-  document.getElementById("dropdownMenu").style.display = "none";
-  document.getElementById("contactsScreen").style.display = "none";
-  document.getElementById("loginScreen").style.display = "flex";
-}
-
-function setTypingStatus(target) {
-  if (!user) return;
-  fetch(`${USERS_URL}?name=eq.${encodeURIComponent(user)}`, {
-    method: "PATCH", headers: HEADERS, body: JSON.stringify({ typing_to: target })
-  }).catch(() => {});
-}
-
-function onTyping() {
-  if (!partner) return;
-  setTypingStatus(partner);
-  if (typingTimeout) clearTimeout(typingTimeout);
-  typingTimeout = setTimeout(() => setTypingStatus(""), 2500);
-}
-
-async function load() {
-  if (!user || !currentRoom) return;
-  try {
-    // 1. جلب الرسائل الخاصة بينكما
-    const url = `${SB_URL}?select=*&room=eq.${encodeURIComponent(currentRoom)}&order=id.asc&t=${Date.now()}`;
-    const r = await fetch(url, { headers: HEADERS, cache: "no-store" });
-    if (r.ok) {
-      const d = await r.json();
-      const s = JSON.stringify(d || []);
-      if (s !== lastStr) {
-        if (lastMsgCount !== -1 && d.length > lastMsgCount) {
-          const lastM = d[d.length - 1];
-          if (lastM && lastM.u !== user) playBeep();
-        }
-        lastMsgCount = d.length;
-        lastStr = s;
-        msgs = d || [];
-        draw(document.getElementById("searchInput").value);
-      }
-    }
-
-    // 2. فحص حالة "جاري الكتابة..." للطرف الآخر في هذه المحادثة الخاصة فقط
-    const pr = await fetch(`${USERS_URL}?name=eq.${encodeURIComponent(partner)}&select=typing_to,avatar&t=${Date.now()}`, { headers: HEADERS, cache: "no-store" });
-    if (pr.ok) {
-      const pd = await pr.json();
-      if (pd.length > 0) {
-        const isTypingToMe = (pd[0].typing_to || "").toLowerCase() === user.toLowerCase();
-        document.getElementById("chatStatus").innerHTML = isTypingToMe
-          ? '<span class="typing-txt">✍️ جاري الكتابة...</span>'
-          : '🔒 محادثة خاصة مشفرة';
-        if (pd[0].avatar && pd[0].avatar !== partnerAvatar) {
-          partnerAvatar = pd[0].avatar;
-          setAvatarEl(document.getElementById("chatAvatar"), partner, partnerAvatar);
-        }
-      }
-    }
-  } catch(e) {}
-}
-
-function draw(q = "") {
-  const box = document.getElementById("chatBox");
-  box.innerHTML = "";
-  msgs.forEach(m => {
-    if (!m || (q && (!m.t || !m.t.toLowerCase().includes(q.toLowerCase())))) return;
-    const me = m.u === user;
-    const d = document.createElement("div");
-    d.className = "msg " + (me ? "me" : "other") + (sel.has(m.id) ? " selected" : "");
-    d.onclick = () => {
-      sel.has(m.id) ? sel.delete(m.id) : sel.add(m.id);
-      d.classList.toggle("selected");
-      document.getElementById("delSelBtn").style.display = sel.size ? "inline-block" : "none";
-    };
-    if (m.img) {
-      const i = document.createElement("img");
-      i.src = m.img; i.className = "chat-img";
-      d.appendChild(i);
-    }
-    if (m.aud) {
-      const a = document.createElement("audio");
-      a.src = m.aud; a.controls = true; a.className = "chat-audio";
-      a.onclick = e => e.stopPropagation();
-      d.appendChild(a);
-    }
-    if (m.t) {
-      const t = document.createElement("div");
-      t.innerText = m.t;
-      d.appendChild(t);
-    }
-    const tm = document.createElement("span");
-    tm.className = "msg-time";
-    tm.innerText = m.tm || "";
-    d.appendChild(tm);
-    box.appendChild(d);
-  });
-  box.scrollTop = box.scrollHeight;
-}
-
-async function push(obj) {
-  setTypingStatus("");
-  obj.u = user;
-  obj.room = currentRoom;
-  obj.tm = new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
-  msgs.push(Object.assign({ id: Date.now() }, obj));
-  lastMsgCount = msgs.length;
-  draw();
-
-  try {
-    const res = await fetch(SB_URL, {
-      method: "POST",
-      headers: HEADERS,
-      body: JSON.stringify(obj)
-    });
-    if (!res.ok) {
-      const errText = await res.text();
-      alert("فشل الإرسال: " + res.status + " - " + errText);
-      return;
-    }
-    lastStr = "";
-    load();
-  } catch (err) {
-    alert("خطأ في الاتصال: " + err.message);
-  }
-}
-
-function sendNow() {
-  const inp = document.getElementById("msgInput");
-  const t = inp.value.trim();
-  if (!t || !user || !currentRoom) return;
-  inp.value = "";
-  push({ t: t });
-}
-
-function onImg(e) {
-  const f = e.target.files[0];
-  if (!f) return;
-  const r = new FileReader();
-  r.onload = ev => {
-    const img = new Image();
-    img.onload = () => {
-      const c = document.createElement("canvas");
-      const s = Math.min(1, 500 / img.width);
-      c.width = img.width * s; c.height = img.height * s;
-      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-      push({ img: c.toDataURL("image/jpeg", 0.7) });
-    };
-    img.src = ev.target.result;
-  };
-  r.readAsDataURL(f);
-  e.target.value = "";
-}
-
-let rec = null, chunks = [], rInt = null, rSec = 0;
-async function toggleVoice() {
-  const btn = document.getElementById("micBtn"), tmr = document.getElementById("recTimer"), inp = document.getElementById("msgInput");
-  if (!rec || rec.state === "inactive") {
-    try {
-      const st = await navigator.mediaDevices.getUserMedia({ audio: true });
-      rec = new MediaRecorder(st);
-      chunks = [];
-      rec.ondataavailable = e => chunks.push(e.data);
-      rec.onstop = () => {
-        st.getTracks().forEach(t => t.stop());
-        const fr = new FileReader();
-        fr.onloadend = () => push({ aud: fr.result });
-        fr.readAsDataURL(new Blob(chunks, { type: "audio/webm" }));
-      };
-      rec.start();
-      btn.classList.add("recording"); inp.style.display = "none"; tmr.style.display = "inline";
-      rSec = 0; tmr.innerText = "🔴 0:00 (اضغط 🎤 للإرسال)";
-      rInt = setInterval(() => {
-        rSec++;
-        tmr.innerText = `🔴 ${Math.floor(rSec/60)}:${(rSec%60).toString().padStart(2,"0")} (اضغط 🎤 للإرسال)`;
-      }, 1000);
-    } catch(e) { alert("الميكروفون غير متاح"); }
-  } else {
-    rec.stop(); clearInterval(rInt);
-    btn.classList.remove("recording"); tmr.style.display = "none"; inp.style.display = "block";
-  }
-}
-
-function toggleDots(e) { e.stopPropagation(); const m = document.getElementById("dropdownMenu"); m.style.display = m.style.display === "flex" ? "none" : "flex"; }
-document.onclick = () => document.getElementById("dropdownMenu").style.display = "none";
-function openSearch() { document.getElementById("searchBar").style.display = "flex"; document.getElementById("searchInput").focus(); }
-function closeSearch() { document.getElementById("searchBar").style.display = "none"; document.getElementById("searchInput").value = ""; draw(); }
-function onSearch() { draw(document.getElementById("searchInput").value); }
-function toggleDark() { document.body.classList.toggle("dark"); document.getElementById("themeBtn").innerText = document.body.classList.contains("dark") ? "☀️" : "🌙"; }
-function askDel() { act = "sel"; document.getElementById("confirmText").innerText = `حذف (${sel.size}) رسالة؟`; document.getElementById("confirmModal").style.display = "flex"; }
-function askClear() { act = "all"; document.getElementById("confirmText").innerText = "مسح هذه المحادثة الخاصة بالكامل؟"; document.getElementById("confirmModal").style.display = "flex"; }
-function confirmNo() { document.getElementById("confirmModal").style.display = "none"; act = null; }
-async function confirmYes() {
-  if (act === "sel") {
-    for (const id of sel) await fetch(`${SB_URL}?id=eq.${id}`, { method: "DELETE", headers: HEADERS });
-    sel.clear(); document.getElementById("delSelBtn").style.display = "none";
-  } else if (act === "all") {
-    await fetch(`${SB_URL}?room=eq.${encodeURIComponent(currentRoom)}`, { method: "DELETE", headers: HEADERS });
-    sel.clear(); document.getElementById("delSelBtn").style.display = "none";
-  }
-  confirmNo(); lastStr = ""; load();
-}
-function openMedia() {
-  const g = document.getElementById("mediaGrid"); g.innerHTML = "";
-  msgs.forEach(m => { if (m && m.img) { const i = document.createElement("img"); i.src = m.img; i.className = "media-thumb"; g.appendChild(i); } });
-  if (!g.innerHTML) g.innerHTML = "<p style='grid-column:1/-1;color:#777'>لا توجد صور</p>";
-  document.getElementById("mediaModal").style.display = "flex";
-}
-
-try {
-  const savedU = localStorage.getItem("h_user");
-  const savedP = localStorage.getItem("h_pass");
-  if (savedU && savedP) {
-    document.getElementById("loginInput").value = savedU;
-    document.getElementById("passInput").value = savedP;
-    doLogin();
-  }
-} catch(e) {}
-</script>
-</body>
-</html>
