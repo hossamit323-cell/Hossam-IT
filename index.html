@@ -11,7 +11,7 @@ html,body{margin:0;padding:0;height:100%;overflow:hidden;font-family:Tahoma,Aria
 .login-card{background:#fff;padding:28px 22px;border-radius:16px;width:100%;max-width:350px;text-align:center}
 .login-title{font-size:20px;font-weight:bold;color:#075e54;margin:0 0 8px}
 .login-sub{font-size:13px;color:#666;margin:0 0 18px}
-.login-input{width:100%;padding:12px;border:2px solid #ddd;border-radius:10px;font-size:15px;margin-bottom:14px;direction:ltr}
+.login-input{width:100%;padding:12px;border:2px solid #ddd;border-radius:10px;font-size:15px;margin-bottom:12px;direction:ltr}
 .login-btn{width:100%;padding:12px;background:#075e54;color:#fff;border:none;border-radius:10px;font-size:16px;font-weight:bold;cursor:pointer}
 .contacts-screen{position:fixed;inset:0;background:#fff;z-index:1500;display:none;flex-direction:column}
 .contacts-list{flex:1;overflow-y:auto;padding:10px}
@@ -21,8 +21,10 @@ html,body{margin:0;padding:0;height:100%;overflow:hidden;font-family:Tahoma,Aria
 .header{background:#075e54;color:#fff;padding:12px 15px;font-size:17px;font-weight:bold;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;position:relative}
 .user-info{display:flex;align-items:center;gap:10px}
 .back-btn{background:transparent;border:none;color:#fff;font-size:20px;cursor:pointer;padding:0 5px}
-.avatar{width:38px;height:38px;background:#25d366;color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:bold;flex-shrink:0}
+.avatar{width:40px;height:40px;background:#25d366;color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:bold;flex-shrink:0;overflow:hidden;position:relative;cursor:pointer}
+.avatar img{width:100%;height:100%;object-fit:cover}
 .status{font-size:11px;color:#b2dfdb;font-weight:normal}
+.typing-txt{color:#25d366;font-weight:bold}
 .header-actions{display:flex;align-items:center;gap:5px;position:relative}
 .h-btn{border:none;padding:6px 9px;border-radius:8px;font-size:12px;cursor:pointer;color:#fff;font-weight:bold}
 .theme-btn{background:#128c7e}.del-sel-btn{background:#e65100;display:none}.dots-btn{background:transparent;font-size:20px;padding:2px 8px}
@@ -67,17 +69,22 @@ body.dark .menu-item{color:#e9edef;border-bottom-color:#2f3e46}
 <div class="login-screen" id="loginScreen">
   <div class="login-card">
     <h2 class="login-title">Welcome to Hossam IT</h2>
-    <p class="login-sub">Enter your Name or Phone Number</p>
-    <input type="text" class="login-input" id="loginInput" placeholder="Name or Phone..." onkeydown="if(event.key==='Enter')doLogin()">
-    <button type="button" class="login-btn" onclick="doLogin()">Start Chat</button>
+    <p class="login-sub">سجل الدخول باسمك ورقمك السري</p>
+    <input type="text" class="login-input" id="loginInput" placeholder="Username / الاسم...">
+    <input type="password" class="login-input" id="passInput" placeholder="Password / الرقم السري..." onkeydown="if(event.key==='Enter')doLogin()">
+    <button type="button" class="login-btn" id="loginBtn" onclick="doLogin()">Start Chat</button>
   </div>
 </div>
 
 <div class="contacts-screen" id="contactsScreen">
   <div class="header">
     <div class="user-info">
-      <div class="avatar" id="myAvatar">H</div>
-      <div><div id="myTitle">Hossam IT</div><div class="status">اختر شخصاً للمحادثة الخاصة</div></div>
+      <input type="file" id="avatarInput" accept="image/*" style="display:none" onchange="changeMyAvatar(event)">
+      <div class="avatar" id="myAvatar" title="اضغط لتغيير صورتك" onclick="document.getElementById('avatarInput').click()">H</div>
+      <div>
+        <div id="myTitle">Hossam IT</div>
+        <div class="status" onclick="document.getElementById('avatarInput').click()" style="cursor:pointer">📷 اضغط على صورتك لتغييرها</div>
+      </div>
     </div>
     <div class="header-actions">
       <button type="button" class="h-btn theme-btn" onclick="toggleDark()">🌙</button>
@@ -95,7 +102,10 @@ body.dark .menu-item{color:#e9edef;border-bottom-color:#2f3e46}
   <div class="user-info">
     <button type="button" class="back-btn" onclick="backToContacts()">➔</button>
     <div class="avatar" id="chatAvatar">P</div>
-    <div><div id="chatTitle">محادثة خاصة</div><div class="status">🔒 محادثة خاصة مشفرة بينكما</div></div>
+    <div>
+      <div id="chatTitle">محادثة خاصة</div>
+      <div class="status" id="chatStatus">🔒 محادثة خاصة مشفرة</div>
+    </div>
   </div>
   <div class="header-actions">
     <button type="button" class="h-btn del-sel-btn" id="delSelBtn" onclick="askDel()">🗑️ حذف</button>
@@ -119,7 +129,7 @@ body.dark .menu-item{color:#e9edef;border-bottom-color:#2f3e46}
   <button type="button" class="icon-btn" onclick="document.getElementById('imgInput').click()">📷</button>
   <button type="button" class="icon-btn" id="micBtn" onclick="toggleVoice()">🎤</button>
   <span class="rec-timer" id="recTimer">🔴 0:00 (اضغط 🎤 للإرسال)</span>
-  <input type="text" class="msg-input" id="msgInput" placeholder="اكتب رسالة خاصة هنا..." onkeydown="if(event.key==='Enter')sendNow()">
+  <input type="text" class="msg-input" id="msgInput" placeholder="اكتب رسالة خاصة هنا..." oninput="onTyping()" onkeydown="if(event.key==='Enter')sendNow()">
   <button type="button" class="send-btn" id="sendBtn" onclick="sendNow()">إرسال</button>
 </div>
 <div class="modal-overlay" id="confirmModal">
@@ -149,33 +159,109 @@ const HEADERS = {
   "Content-Type": "application/json"
 };
 
-let user = "", partner = "", currentRoom = "", msgs = [], lastStr = "", sel = new Set(), act = null, timer = null, usersTimer = null;
+let user = "", myAvatar = "", partner = "", partnerAvatar = "", currentRoom = "";
+let msgs = [], usersMap = {}, lastStr = "", lastMsgCount = -1, sel = new Set(), act = null;
+let timer = null, usersTimer = null, typingTimeout = null;
 
 function getRoomId(u1, u2) {
   return [u1.trim().toLowerCase(), u2.trim().toLowerCase()].sort().join("__");
 }
 
-function doLogin() {
-  const v = document.getElementById("loginInput").value.trim();
-  if (!v) return;
-  user = v;
-  try { localStorage.setItem("h_user", user); } catch(e) {}
-  document.getElementById("loginScreen").style.display = "none";
-  document.getElementById("myAvatar").innerText = user[0].toUpperCase();
-  document.getElementById("myTitle").innerText = "مرحباً " + user;
-  
-  fetch(USERS_URL, {
-    method: "POST",
-    headers: HEADERS,
-    body: JSON.stringify({ name: user })
-  }).catch(() => {});
+function setAvatarEl(el, name, imgData) {
+  if (imgData) {
+    el.innerHTML = `<img src="${imgData}">`;
+  } else {
+    el.innerHTML = (name || "U")[0].toUpperCase();
+  }
+}
 
-  showContacts();
+// صوت تنبيه ناعم عند وصول رسالة جديدة
+function playBeep() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(880, ctx.currentTime);
+    gain.gain.setValueAtTime(0.15, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.25);
+  } catch(e) {}
+}
+
+async function doLogin() {
+  const v = document.getElementById("loginInput").value.trim();
+  const p = document.getElementById("passInput").value.trim();
+  if (!v || !p) { alert("من فضلك اكتب الاسم والرقم السري معاً"); return; }
+
+  const btn = document.getElementById("loginBtn");
+  btn.innerText = "جاري التحقق...";
+  btn.disabled = true;
+
+  try {
+    const r = await fetch(`${USERS_URL}?name=eq.${encodeURIComponent(v)}&select=*&t=${Date.now()}`, { headers: HEADERS, cache: "no-store" });
+    const data = r.ok ? await r.json() : [];
+
+    if (data.length > 0) {
+      if (data[0].password && data[0].password !== p) {
+        alert("❌ الرقم السري غير صحيح لهذا الاسم!");
+        btn.innerText = "Start Chat"; btn.disabled = false;
+        return;
+      }
+      if (!data[0].password) {
+        await fetch(`${USERS_URL}?name=eq.${encodeURIComponent(v)}`, {
+          method: "PATCH", headers: HEADERS, body: JSON.stringify({ password: p })
+        });
+      }
+      myAvatar = data[0].avatar || "";
+    } else {
+      await fetch(USERS_URL, {
+        method: "POST", headers: HEADERS, body: JSON.stringify({ name: v, password: p })
+      });
+      myAvatar = "";
+    }
+
+    user = v;
+    try { localStorage.setItem("h_user", user); localStorage.setItem("h_pass", p); } catch(e) {}
+    document.getElementById("loginScreen").style.display = "none";
+    setAvatarEl(document.getElementById("myAvatar"), user, myAvatar);
+    document.getElementById("myTitle").innerText = "مرحباً " + user;
+    showContacts();
+  } catch(e) {
+    alert("خطأ في الاتصال، حاول مرة أخرى");
+  }
+  btn.innerText = "Start Chat"; btn.disabled = false;
+}
+
+function changeMyAvatar(e) {
+  const f = e.target.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = ev => {
+    const img = new Image();
+    img.onload = async () => {
+      const c = document.createElement("canvas");
+      const s = Math.min(1, 160 / img.width);
+      c.width = img.width * s; c.height = img.height * s;
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      myAvatar = c.toDataURL("image/jpeg", 0.75);
+      setAvatarEl(document.getElementById("myAvatar"), user, myAvatar);
+      await fetch(`${USERS_URL}?name=eq.${encodeURIComponent(user)}`, {
+        method: "PATCH", headers: HEADERS, body: JSON.stringify({ avatar: myAvatar })
+      });
+    };
+    img.src = ev.target.result;
+  };
+  r.readAsDataURL(f);
+  e.target.value = "";
 }
 
 function showContacts() {
-  partner = "";
-  currentRoom = "";
+  setTypingStatus("");
+  partner = ""; currentRoom = "";
   if (timer) clearInterval(timer);
   document.getElementById("contactsScreen").style.display = "flex";
   loadUsers();
@@ -183,9 +269,7 @@ function showContacts() {
   usersTimer = setInterval(loadUsers, 3000);
 }
 
-function backToContacts() {
-  showContacts();
-}
+function backToContacts() { showContacts(); }
 
 async function loadUsers() {
   if (!user || partner) return;
@@ -194,7 +278,8 @@ async function loadUsers() {
     const r = await fetch(USERS_URL + "?select=*&order=id.desc&t=" + Date.now(), { headers: HEADERS, cache: "no-store" });
     if (r.ok) {
       const data = await r.json();
-      list = data.map(x => x.name);
+      usersMap = {};
+      data.forEach(x => { usersMap[x.name.toLowerCase()] = x; list.push(x.name); });
     }
   } catch(e) {}
 
@@ -210,17 +295,28 @@ async function loadUsers() {
   }
 
   allNames.forEach(name => {
+    const uObj = usersMap[name.toLowerCase()] || {};
     const item = document.createElement("div");
     item.className = "contact-item";
     item.onclick = () => openPrivateChat(name);
-    item.innerHTML = `
-      <div class="avatar">${name[0].toUpperCase()}</div>
-      <div style="flex:1">
-        <div style="font-weight:bold;font-size:16px">${name}</div>
-        <div style="font-size:12px;color:#075e54">🔒 اضغط لفتح المحادثة الخاصة</div>
-      </div>
-      <button type="button" onclick="deleteContact(event, '${name}')" style="background:#d9534f;color:#fff;border:none;padding:6px 10px;border-radius:8px;font-size:13px;cursor:pointer">🗑️ حذف</button>
-    `;
+
+    const av = document.createElement("div");
+    av.className = "avatar";
+    setAvatarEl(av, name, uObj.avatar);
+
+    const info = document.createElement("div");
+    info.style.flex = "1";
+    info.innerHTML = `<div style="font-weight:bold;font-size:16px">${name}</div><div style="font-size:12px;color:#075e54">🔒 اضغط لفتح المحادثة الخاصة</div>`;
+
+    const delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.innerText = "🗑️ حذف";
+    delBtn.style.cssText = "background:#d9534f;color:#fff;border:none;padding:6px 10px;border-radius:8px;font-size:13px;cursor:pointer";
+    delBtn.onclick = (e) => deleteContact(e, name);
+
+    item.appendChild(av);
+    item.appendChild(info);
+    item.appendChild(delBtn);
     box.appendChild(item);
   });
 }
@@ -236,7 +332,6 @@ async function deleteContact(e, targetName) {
   await fetch(`${USERS_URL}?name=eq.${encodeURIComponent(targetName)}`, { method: "DELETE", headers: HEADERS }).catch(() => {});
   loadUsers();
 }
-}
 
 function addManualContact() {
   const inp = document.getElementById("newContactInput");
@@ -250,44 +345,87 @@ function addManualContact() {
   } catch(e) {}
   openPrivateChat(name);
 }
-
-function openPrivateChat(targetName) {
+  function openPrivateChat(targetName) {
   partner = targetName;
   currentRoom = getRoomId(user, partner);
   msgs = [];
   lastStr = "";
+  lastMsgCount = -1;
   sel.clear();
   document.getElementById("delSelBtn").style.display = "none";
   if (usersTimer) clearInterval(usersTimer);
   document.getElementById("contactsScreen").style.display = "none";
-  document.getElementById("chatAvatar").innerText = partner[0].toUpperCase();
+  
+  const pObj = usersMap[partner.toLowerCase()] || {};
+  setAvatarEl(document.getElementById("chatAvatar"), partner, pObj.avatar);
   document.getElementById("chatTitle").innerText = partner;
+  document.getElementById("chatStatus").innerHTML = "🔒 محادثة خاصة مشفرة";
+  
   load();
   if (timer) clearInterval(timer);
   timer = setInterval(load, 1500);
 }
 
 function doLogout() {
-  user = ""; partner = ""; currentRoom = "";
-  try { localStorage.removeItem("h_user"); } catch(e) {}
+  setTypingStatus("");
+  user = ""; myAvatar = ""; partner = ""; currentRoom = "";
+  try { localStorage.removeItem("h_user"); localStorage.removeItem("h_pass"); } catch(e) {}
   if (timer) clearInterval(timer);
   if (usersTimer) clearInterval(usersTimer);
   document.getElementById("dropdownMenu").style.display = "none";
   document.getElementById("contactsScreen").style.display = "none";
   document.getElementById("loginScreen").style.display = "flex";
 }
-  async function load() {
+
+function setTypingStatus(target) {
+  if (!user) return;
+  fetch(`${USERS_URL}?name=eq.${encodeURIComponent(user)}`, {
+    method: "PATCH", headers: HEADERS, body: JSON.stringify({ typing_to: target })
+  }).catch(() => {});
+}
+
+function onTyping() {
+  if (!partner) return;
+  setTypingStatus(partner);
+  if (typingTimeout) clearTimeout(typingTimeout);
+  typingTimeout = setTimeout(() => setTypingStatus(""), 2500);
+}
+
+async function load() {
   if (!user || !currentRoom) return;
   try {
+    // 1. جلب الرسائل الخاصة بينكما
     const url = `${SB_URL}?select=*&room=eq.${encodeURIComponent(currentRoom)}&order=id.asc&t=${Date.now()}`;
     const r = await fetch(url, { headers: HEADERS, cache: "no-store" });
-    if (!r.ok) return;
-    const d = await r.json();
-    const s = JSON.stringify(d || []);
-    if (s !== lastStr) {
-      lastStr = s;
-      msgs = d || [];
-      draw(document.getElementById("searchInput").value);
+    if (r.ok) {
+      const d = await r.json();
+      const s = JSON.stringify(d || []);
+      if (s !== lastStr) {
+        if (lastMsgCount !== -1 && d.length > lastMsgCount) {
+          const lastM = d[d.length - 1];
+          if (lastM && lastM.u !== user) playBeep();
+        }
+        lastMsgCount = d.length;
+        lastStr = s;
+        msgs = d || [];
+        draw(document.getElementById("searchInput").value);
+      }
+    }
+
+    // 2. فحص حالة "جاري الكتابة..." للطرف الآخر في هذه المحادثة الخاصة فقط
+    const pr = await fetch(`${USERS_URL}?name=eq.${encodeURIComponent(partner)}&select=typing_to,avatar&t=${Date.now()}`, { headers: HEADERS, cache: "no-store" });
+    if (pr.ok) {
+      const pd = await pr.json();
+      if (pd.length > 0) {
+        const isTypingToMe = (pd[0].typing_to || "").toLowerCase() === user.toLowerCase();
+        document.getElementById("chatStatus").innerHTML = isTypingToMe
+          ? '<span class="typing-txt">✍️ جاري الكتابة...</span>'
+          : '🔒 محادثة خاصة مشفرة';
+        if (pd[0].avatar && pd[0].avatar !== partnerAvatar) {
+          partnerAvatar = pd[0].avatar;
+          setAvatarEl(document.getElementById("chatAvatar"), partner, partnerAvatar);
+        }
+      }
     }
   } catch(e) {}
 }
@@ -331,10 +469,12 @@ function draw(q = "") {
 }
 
 async function push(obj) {
+  setTypingStatus("");
   obj.u = user;
   obj.room = currentRoom;
   obj.tm = new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
   msgs.push(Object.assign({ id: Date.now() }, obj));
+  lastMsgCount = msgs.length;
   draw();
 
   try {
@@ -438,8 +578,13 @@ function openMedia() {
 }
 
 try {
-  const saved = localStorage.getItem("h_user");
-  if (saved) { document.getElementById("loginInput").value = saved; doLogin(); }
+  const savedU = localStorage.getItem("h_user");
+  const savedP = localStorage.getItem("h_pass");
+  if (savedU && savedP) {
+    document.getElementById("loginInput").value = savedU;
+    document.getElementById("passInput").value = savedP;
+    doLogin();
+  }
 } catch(e) {}
 </script>
 </body>
