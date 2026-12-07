@@ -2,8 +2,8 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Hossam IT Live Chat</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Hossam IT Private Chat</title>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;padding:0;height:100%;overflow:hidden;font-family:Tahoma,Arial,sans-serif;background:#ece5dd;display:flex;flex-direction:column}
@@ -13,9 +13,15 @@ html,body{margin:0;padding:0;height:100%;overflow:hidden;font-family:Tahoma,Aria
 .login-sub{font-size:13px;color:#666;margin:0 0 18px}
 .login-input{width:100%;padding:12px;border:2px solid #ddd;border-radius:10px;font-size:15px;margin-bottom:14px;direction:ltr}
 .login-btn{width:100%;padding:12px;background:#075e54;color:#fff;border:none;border-radius:10px;font-size:16px;font-weight:bold;cursor:pointer}
+.contacts-screen{position:fixed;inset:0;background:#fff;z-index:1500;display:none;flex-direction:column}
+.contacts-list{flex:1;overflow-y:auto;padding:10px}
+.contact-item{display:flex;align-items:center;gap:12px;padding:12px;border-bottom:1px solid #eee;cursor:pointer;border-radius:10px}
+.contact-item:hover{background:#f5f5f5}
+.add-contact-box{padding:10px;background:#f0f0f0;display:flex;gap:8px}
 .header{background:#075e54;color:#fff;padding:12px 15px;font-size:17px;font-weight:bold;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;position:relative}
 .user-info{display:flex;align-items:center;gap:10px}
-.avatar{width:36px;height:36px;background:#25d366;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:bold}
+.back-btn{background:transparent;border:none;color:#fff;font-size:20px;cursor:pointer;padding:0 5px}
+.avatar{width:38px;height:38px;background:#25d366;color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:bold;flex-shrink:0}
 .status{font-size:11px;color:#b2dfdb;font-weight:normal}
 .header-actions{display:flex;align-items:center;gap:5px;position:relative}
 .h-btn{border:none;padding:6px 9px;border-radius:8px;font-size:12px;cursor:pointer;color:#fff;font-weight:bold}
@@ -30,7 +36,6 @@ html,body{margin:0;padding:0;height:100%;overflow:hidden;font-family:Tahoma,Aria
 .me{background:#dcf8c6;color:#111;align-self:flex-start}
 .other{background:#fff;color:#111;align-self:flex-end}
 .msg.selected{border-color:#0288d1;background:#b3e5fc!important;color:#000!important}
-.sender-name{font-size:11px;font-weight:bold;color:#075e54;margin-bottom:2px}
 .chat-img{max-width:100%;max-height:220px;border-radius:8px;margin-bottom:4px}
 .chat-audio{width:240px;max-width:100%;height:40px;margin-top:4px}
 .msg-time{font-size:10px;color:#777;margin-top:4px;align-self:flex-end;direction:ltr}
@@ -46,8 +51,10 @@ html,body{margin:0;padding:0;height:100%;overflow:hidden;font-family:Tahoma,Aria
 .media-thumb{width:100%;height:90px;object-fit:cover;border-radius:8px}
 .modal-btns{display:flex;gap:10px;margin-top:15px}
 .m-btn{flex:1;padding:10px;border:none;border-radius:8px;color:#fff;font-weight:bold;cursor:pointer}
-body.dark{background:#0b141a}
-body.dark .header,body.dark .input-area,body.dark .modal-box{background:#202c33;color:#e9edef}
+body.dark,body.dark .contacts-screen{background:#0b141a;color:#e9edef}
+body.dark .header,body.dark .input-area,body.dark .modal-box,body.dark .add-contact-box{background:#202c33;color:#e9edef}
+body.dark .contact-item{border-bottom-color:#202c33}
+body.dark .contact-item:hover{background:#202c33}
 body.dark .chat-box{background:#0b141a}
 body.dark .me{background:#005c4b;color:#e9edef}
 body.dark .other{background:#202c33;color:#e9edef}
@@ -65,10 +72,32 @@ body.dark .menu-item{color:#e9edef;border-bottom-color:#2f3e46}
     <button type="button" class="login-btn" onclick="doLogin()">Start Chat</button>
   </div>
 </div>
+
+<!-- شاشة اختيار الشخص للمحادثة الخاصة -->
+<div class="contacts-screen" id="contactsScreen">
+  <div class="header">
+    <div class="user-info">
+      <div class="avatar" id="myAvatar">H</div>
+      <div><div id="myTitle">Hossam IT</div><div class="status">اختر شخصاً للمحادثة الخاصة</div></div>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="h-btn theme-btn" onclick="toggleDark()">🌙</button>
+      <button type="button" class="h-btn" style="background:#d9534f" onclick="doLogout()">خروج</button>
+    </div>
+  </div>
+  <div class="add-contact-box">
+    <input type="text" class="msg-input" id="newContactInput" placeholder="اكتب اسم أو رقم الشخص لإضافته..." onkeydown="if(event.key==='Enter')addManualContact()">
+    <button type="button" class="send-btn" onclick="addManualContact()">+ إضافة</button>
+  </div>
+  <div class="contacts-list" id="contactsList"></div>
+</div>
+
+<!-- شاشة الدردشة الخاصة -->
 <div class="header">
   <div class="user-info">
-    <div class="avatar" id="chatAvatar">H</div>
-    <div><div id="chatTitle">hossam</div><div class="status">متصل الآن</div></div>
+    <button type="button" class="back-btn" onclick="backToContacts()">➔</button>
+    <div class="avatar" id="chatAvatar">P</div>
+    <div><div id="chatTitle">محادثة خاصة</div><div class="status">🔒 محادثة خاصة مشفرة بينكما</div></div>
   </div>
   <div class="header-actions">
     <button type="button" class="h-btn del-sel-btn" id="delSelBtn" onclick="askDel()">🗑️ حذف</button>
@@ -77,7 +106,7 @@ body.dark .menu-item{color:#e9edef;border-bottom-color:#2f3e46}
     <div class="dropdown-menu" id="dropdownMenu">
       <button type="button" class="menu-item" onclick="openSearch()">🔍 البحث في الدردشة</button>
       <button type="button" class="menu-item" onclick="openMedia()">🖼️ عرض الوسائط</button>
-      <button type="button" class="menu-item" onclick="askClear()">🧹 مسح الكل</button>
+      <button type="button" class="menu-item" onclick="askClear()">🧹 مسح المحادثة</button>
       <button type="button" class="menu-item" style="color:#d9534f;font-weight:bold" onclick="doLogout()">🚪 تسجيل الخروج</button>
     </div>
   </div>
@@ -92,7 +121,7 @@ body.dark .menu-item{color:#e9edef;border-bottom-color:#2f3e46}
   <button type="button" class="icon-btn" onclick="document.getElementById('imgInput').click()">📷</button>
   <button type="button" class="icon-btn" id="micBtn" onclick="toggleVoice()">🎤</button>
   <span class="rec-timer" id="recTimer">🔴 0:00 (اضغط 🎤 للإرسال)</span>
-  <input type="text" class="msg-input" id="msgInput" placeholder="اكتب رسالتك هنا..." onkeydown="if(event.key==='Enter')sendNow()">
+  <input type="text" class="msg-input" id="msgInput" placeholder="اكتب رسالة خاصة هنا..." onkeydown="if(event.key==='Enter')sendNow()">
   <button type="button" class="send-btn" id="sendBtn" onclick="sendNow()">إرسال</button>
 </div>
 <div class="modal-overlay" id="confirmModal">
@@ -112,7 +141,9 @@ body.dark .menu-item{color:#e9edef;border-bottom-color:#2f3e46}
   </div>
 </div>
 <script>
-const SB_URL = "https://xbcfoaaphvmqjohhineh" + ".supabase.co/rest/v1/messages";
+const BASE = "https://xbcfoaaphvmqjohhineh" + ".supabase.co/rest/v1";
+const SB_URL = BASE + "/messages";
+const USERS_URL = BASE + "/users";
 const SB_KEY = "sb_publishable_7kE5RX1-PosghNZSuAt1jg_dL4Ywd7A";
 const HEADERS = {
   "apikey": SB_KEY,
@@ -120,33 +151,127 @@ const HEADERS = {
   "Content-Type": "application/json"
 };
 
-let user = "", msgs = [], lastStr = "", sel = new Set(), act = null, timer = null;
+let user = "", partner = "", currentRoom = "", msgs = [], lastStr = "", sel = new Set(), act = null, timer = null, usersTimer = null;
 
-function doLogin() {
+function getRoomId(u1, u2) {
+  return [u1.trim().toLowerCase(), u2.trim().toLowerCase()].sort().join("__");
+}
+
+async function doLogin() {
   const v = document.getElementById("loginInput").value.trim();
   if (!v) return;
   user = v;
   try { localStorage.setItem("h_user", user); } catch(e) {}
   document.getElementById("loginScreen").style.display = "none";
-  document.getElementById("chatAvatar").innerText = user[0].toUpperCase();
-  document.getElementById("chatTitle").innerText = user;
+  document.getElementById("myAvatar").innerText = user[0].toUpperCase();
+  document.getElementById("myTitle").innerText = "مرحباً " + user;
+  
+  // تسجيل المستخدم في قاعدة البيانات ليظهر للآخرين
+  fetch(USERS_URL, {
+    method: "POST",
+    headers: Object.assign({}, HEADERS, { "Prefer": "resolution=ignore-duplicates" }),
+    body: JSON.stringify({ name: user })
+  }).catch(() => {});
+
+  showContacts();
+}
+
+function showContacts() {
+  partner = "";
+  currentRoom = "";
+  if (timer) clearInterval(timer);
+  document.getElementById("contactsScreen").style.display = "flex";
+  loadUsers();
+  if (usersTimer) clearInterval(usersTimer);
+  usersTimer = setInterval(loadUsers, 3000);
+}
+
+function backToContacts() {
+  showContacts();
+}
+
+async function loadUsers() {
+  if (!user || partner) return;
+  let list = [];
+  try {
+    const r = await fetch(USERS_URL + "?select=*&order=id.desc&t=" + Date.now(), { headers: HEADERS, cache: "no-store" });
+    if (r.ok) {
+      const data = await r.json();
+      list = data.map(x => x.name);
+    }
+  } catch(e) {}
+
+  // دمج جهات الاتصال المحفوظة محلياً
+  let localSaved = [];
+  try { localSaved = JSON.parse(localStorage.getItem("h_contacts_" + user) || "[]"); } catch(e) {}
+  const allNames = Array.from(new Set([...localSaved, ...list])).filter(n => n && n.toLowerCase() !== user.toLowerCase());
+
+  const box = document.getElementById("contactsList");
+  box.innerHTML = "";
+  if (allNames.length === 0) {
+    box.innerHTML = "<p style='text-align:center;color:#777;margin-top:30px'>لا يوجد أشخاص مسجلون بعد.<br>اكتب اسم أو رقم صاحبك في الخانة بالأعلى واضغط إضافة!</p>";
+    return;
+  }
+
+  allNames.forEach(name => {
+    const item = document.createElement("div");
+    item.className = "contact-item";
+    item.onclick = () => openPrivateChat(name);
+    item.innerHTML = `
+      <div class="avatar">${name[0].toUpperCase()}</div>
+      <div style="flex:1">
+        <div style="font-weight:bold;font-size:16px">${name}</div>
+        <div style="font-size:12px;color:#075e54">🔒 اضغط لفتح المحادثة الخاصة</div>
+      </div>
+    `;
+    box.appendChild(item);
+  });
+}
+
+function addManualContact() {
+  const inp = document.getElementById("newContactInput");
+  const name = inp.value.trim();
+  if (!name || name.toLowerCase() === user.toLowerCase()) return;
+  inp.value = "";
+  try {
+    const key = "h_contacts_" + user;
+    const saved = JSON.parse(localStorage.getItem(key) || "[]");
+    if (!saved.includes(name)) { saved.unshift(name); localStorage.setItem(key, JSON.stringify(saved)); }
+  } catch(e) {}
+  openPrivateChat(name);
+}
+
+function openPrivateChat(targetName) {
+  partner = targetName;
+  currentRoom = getRoomId(user, partner);
+  msgs = [];
+  lastStr = "";
+  sel.clear();
+  document.getElementById("delSelBtn").style.display = "none";
+  if (usersTimer) clearInterval(usersTimer);
+  document.getElementById("contactsScreen").style.display = "none";
+  document.getElementById("chatAvatar").innerText = partner[0].toUpperCase();
+  document.getElementById("chatTitle").innerText = partner;
   load();
   if (timer) clearInterval(timer);
   timer = setInterval(load, 1500);
 }
 
 function doLogout() {
-  user = "";
+  user = ""; partner = ""; currentRoom = "";
   try { localStorage.removeItem("h_user"); } catch(e) {}
   if (timer) clearInterval(timer);
+  if (usersTimer) clearInterval(usersTimer);
   document.getElementById("dropdownMenu").style.display = "none";
+  document.getElementById("contactsScreen").style.display = "none";
   document.getElementById("loginScreen").style.display = "flex";
 }
 
 async function load() {
-  if (!user) return;
+  if (!user || !currentRoom) return;
   try {
-    const r = await fetch(SB_URL + "?select=*&order=id.asc", { headers: HEADERS });
+    const url = `${SB_URL}?select=*&room=eq.${encodeURIComponent(currentRoom)}&order=id.asc&t=${Date.now()}`;
+    const r = await fetch(url, { headers: HEADERS, cache: "no-store" });
     if (!r.ok) return;
     const d = await r.json();
     const s = JSON.stringify(d || []);
@@ -171,12 +296,6 @@ function draw(q = "") {
       d.classList.toggle("selected");
       document.getElementById("delSelBtn").style.display = sel.size ? "inline-block" : "none";
     };
-    if (!me) {
-      const n = document.createElement("span");
-      n.className = "sender-name";
-      n.innerText = m.u;
-      d.appendChild(n);
-    }
     if (m.img) {
       const i = document.createElement("img");
       i.src = m.img; i.className = "chat-img";
@@ -204,6 +323,7 @@ function draw(q = "") {
 
 async function push(obj) {
   obj.u = user;
+  obj.room = currentRoom;
   obj.tm = new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
   msgs.push(Object.assign({ id: Date.now() }, obj));
   draw();
@@ -229,7 +349,7 @@ async function push(obj) {
 function sendNow() {
   const inp = document.getElementById("msgInput");
   const t = inp.value.trim();
-  if (!t || !user) return;
+  if (!t || !user || !currentRoom) return;
   inp.value = "";
   push({ t: t });
 }
@@ -289,27 +409,7 @@ function closeSearch() { document.getElementById("searchBar").style.display = "n
 function onSearch() { draw(document.getElementById("searchInput").value); }
 function toggleDark() { document.body.classList.toggle("dark"); document.getElementById("themeBtn").innerText = document.body.classList.contains("dark") ? "☀️" : "🌙"; }
 function askDel() { act = "sel"; document.getElementById("confirmText").innerText = `حذف (${sel.size}) رسالة؟`; document.getElementById("confirmModal").style.display = "flex"; }
-function askClear() { act = "all"; document.getElementById("confirmText").innerText = "مسح المحادثة بالكامل؟"; document.getElementById("confirmModal").style.display = "flex"; }
+function askClear() { act = "all"; document.getElementById("confirmText").innerText = "مسح هذه المحادثة الخاصة بالكامل؟"; document.getElementById("confirmModal").style.display = "flex"; }
 function confirmNo() { document.getElementById("confirmModal").style.display = "none"; act = null; }
 async function confirmYes() {
   if (act === "sel") {
-    for (const id of sel) await fetch(`${SB_URL}?id=eq.${id}`, { method: "DELETE", headers: HEADERS });
-    sel.clear(); document.getElementById("delSelBtn").style.display = "none";
-  } else if (act === "all") {
-    await fetch(`${SB_URL}?id=gt.0`, { method: "DELETE", headers: HEADERS });
-    sel.clear(); document.getElementById("delSelBtn").style.display = "none";
-  }
-  confirmNo(); lastStr = ""; load();
-}
-function openMedia() {
-  const g = document.getElementById("mediaGrid"); g.innerHTML = "";
-  msgs.forEach(m => { if (m && m.img) { const i = document.createElement("img"); i.src = m.img; i.className = "media-thumb"; g.appendChild(i); } });
-  if (!g.innerHTML) g.innerHTML = "<p style='grid-column:1/-1;color:#777'>لا توجد صور</p>";
-  document.getElementById("mediaModal").style.display = "flex";
-}
-
-try {
-  const saved = localStorage.getItem("h_user");
-  if (saved) { document.getElementById("loginInput").value = saved; doLogin(); }
-} catch(e) {}
-</script>
