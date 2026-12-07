@@ -379,6 +379,38 @@ async function respondReq(reqId, status, senderName) {
 
 async function deleteContact(e, targetName) {
   e.stopPropagation();
+  if (!confirm(`هل تريد حذف (${targetName}) من القائمة؟`)) return;
+  try {
+    const key = "h_contacts_" + user;
+    const saved = JSON.parse(localStorage.getItem(key) || "[]").filter(n => n.toLowerCase() !== targetName.toLowerCase());
+    localStorage.setItem(key, JSON.stringify(saved));
+  } catch(err) {}
+  if (isAdmin()) {
+    await fetch(`${USERS_URL}?name=eq.${encodeURIComponent(targetName)}`, { method: "DELETE", headers: HEADERS }).catch(() => {});
+  }
+  loadUsers();
+}
+
+async function addManualContact() {
+  const inp = document.getElementById("newContactInput");
+  const name = inp.value.trim();
+  if (!name || name.toLowerCase() === user.toLowerCase()) return;
+  inp.value = "";
+
+  await fetch(REQ_URL, {
+    method: "POST", headers: HEADERS, body: JSON.stringify({ sender: user, receiver: name, status: "pending" })
+  }).catch(() => {});
+
+  try {
+    const key = "h_contacts_" + user;
+    const saved = JSON.parse(localStorage.getItem(key) || "[]");
+    if (!saved.includes(name)) { saved.unshift(name); localStorage.setItem(key, JSON.stringify(saved)); }
+  } catch(e) {}
+  alert(`✅ تم إرسال طلب الإضافة إلى (${name})!`);
+  loadUsers();
+}
+
+function openPrivateChat(targetName) {
 function openPrivateChat(targetName) {
   partner = targetName;
   currentRoom = getRoomId(user, partner);
