@@ -206,7 +206,7 @@ async function doLogin() {
   btn.disabled = true;
 
   try {
-    const r = await fetch(`${USERS_URL}?name=eq.${encodeURIComponent(v)}&select=*&t=${Date.now()}`, { headers: HEADERS, cache: "no-store" });
+    const r = await fetch(`${USERS_URL}?name=eq.${encodeURIComponent(v)}&select}`, { headers: HEADERS, cache: "no-store" });
     const data = r.ok ? await r.json() : [];
 
     if (data.length > 0) {
@@ -300,7 +300,7 @@ function backToContacts() { showContacts(); }
   } else {
     let incomingSenders = [];
     try {
-      const mr = await fetch(`${SB_URL}?select=u,room&room=ilike.*${encodeURIComponent(user.toLowerCase())}*&t=${Date.now()}`, { headers: HEADERS, cache: "no-store" });
+      const mr = await fetch(`${SB_URL}?select=u,room&room=ilike.*${encodeURIComponent(user.toLowerCase())}`, { headers: HEADERS, cache: "no-store" });
       if (mr.ok) {
         const mdata = await mr.json();
         mdata.forEach(m => { if (m.u && m.u.toLowerCase() !== user.toLowerCase()) incomingSenders.push(m.u); });
@@ -420,7 +420,7 @@ function onTyping() {
 async function load() {
   if (!user || !currentRoom) return;
   try {
-    const url = `${SB_URL}?select=*&room=eq.${encodeURIComponent(currentRoom)}&order=id.asc&t=${Date.now()}`;
+    const url = `${SB_URL}?select=*&room=eq.${encodeURIComponent(currentRoom)}&order=id.asc`;
     const r = await fetch(url, { headers: HEADERS, cache: "no-store" });
     if (r.ok) {
       const d = await r.json();
@@ -437,7 +437,7 @@ async function load() {
       }
     }
 
-    const pr = await fetch(`${USERS_URL}?name=eq.${encodeURIComponent(partner)}&select=typing_to,avatar&t=${Date.now()}`, { headers: HEADERS, cache: "no-store" });
+    const pr = await fetch(`${USERS_URL}?name=eq.${encodeURIComponent(partner)}&select=typing_to,avatar`, { headers: HEADERS, cache: "no-store" });
     if (pr.ok) {
       const pd = await pr.json();
       if (pd.length > 0) {
