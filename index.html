@@ -112,8 +112,15 @@ body.dark .menu-item{color:#e9edef;border-bottom-color:#2f3e46}
   </div>
 </div>
 <script>
-const DB = "https://firebasedatabase.app";
-let user = "", msgs = {}, lastStr = "", sel = new Set(), act = null, timer = null;
+const SB_URL = "https://supabase.co";
+const SB_KEY = "sb_publishable_7kE5RX1-PosghNZSuAt1jg_dL4Ywd7A";
+const HEADERS = {
+  "apikey": SB_KEY,
+  "Authorization": "Bearer " + SB_KEY,
+  "Content-Type": "application/json"
+};
+
+let user = "", msgs = [], lastStr = "", sel = new Set(), act = null, timer = null;
 
 function doLogin() {
   const v = document.getElementById("loginInput").value.trim();
@@ -139,13 +146,13 @@ function doLogout() {
 async function load() {
   if (!user) return;
   try {
-    const r = await fetch(DB + ".json?t=" + Date.now());
+    const r = await fetch(SB_URL + "?select=*&order=id.asc", { headers: HEADERS });
     if (!r.ok) return;
     const d = await r.json();
-    const s = JSON.stringify(d || {});
+    const s = JSON.stringify(d || []);
     if (s !== lastStr) {
       lastStr = s;
-      msgs = d || {};
+      msgs = d || [];
       draw(document.getElementById("searchInput").value);
     }
   } catch(e) {}
@@ -154,14 +161,13 @@ async function load() {
 function draw(q = "") {
   const box = document.getElementById("chatBox");
   box.innerHTML = "";
-  Object.keys(msgs).forEach(k => {
-    const m = msgs[k];
+  msgs.forEach(m => {
     if (!m || (q && (!m.t || !m.t.toLowerCase().includes(q.toLowerCase())))) return;
     const me = m.u === user;
     const d = document.createElement("div");
-    d.className = "msg " + (me ? "me" : "other") + (sel.has(k) ? " selected" : "");
+    d.className = "msg " + (me ? "me" : "other") + (sel.has(m.id) ? " selected" : "");
     d.onclick = () => {
-      sel.has(k) ? sel.delete(k) : sel.add(k);
+      sel.has(m.id) ? sel.delete(m.id) : sel.add(m.id);
       d.classList.toggle("selected");
       document.getElementById("delSelBtn").style.display = sel.size ? "inline-block" : "none";
     };
@@ -199,20 +205,24 @@ function draw(q = "") {
 async function push(obj) {
   obj.u = user;
   obj.tm = new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
-  const tempId = "temp_" + Date.now();
-  msgs[tempId] = obj;
+  msgs.push(Object.assign({ id: Date.now() }, obj));
   draw();
 
   try {
-    const res = await fetch(DB + ".json", {
+    const res = await fetch(SB_URL, {
       method: "POST",
+      headers: HEADERS,
       body: JSON.stringify(obj)
     });
-    if (!res.ok) { alert("فشل الإرسال! كود الخطأ: " + res.status); return; }
+    if (!res.ok) {
+      const errText = await res.text();
+      alert("فشل الإرسال: " + res.status + " - " + errText);
+      return;
+    }
     lastStr = "";
     load();
   } catch (err) {
-    alert("خطأ في الشبكة: " + err.message);
+    alert("خطأ في الاتصال: " + err.message);
   }
 }
 
@@ -282,13 +292,18 @@ function askDel() { act = "sel"; document.getElementById("confirmText").innerTex
 function askClear() { act = "all"; document.getElementById("confirmText").innerText = "مسح المحادثة بالكامل؟"; document.getElementById("confirmModal").style.display = "flex"; }
 function confirmNo() { document.getElementById("confirmModal").style.display = "none"; act = null; }
 async function confirmYes() {
-  if (act === "sel") { for (const k of sel) await fetch(`${DB}/${k}.json`, { method: "DELETE" }); sel.clear(); document.getElementById("delSelBtn").style.display = "none"; }
-  else if (act === "all") { await fetch(DB + ".json", { method: "DELETE" }); sel.clear(); document.getElementById("delSelBtn").style.display = "none"; }
-  confirmNo(); load();
+  if (act === "sel") {
+    for (const id of sel) await fetch(`${SB_URL}?id=eq.${id}`, { method: "DELETE", headers: HEADERS });
+    sel.clear(); document.getElementById("delSelBtn").style.display = "none";
+  } else if (act === "all") {
+    await fetch(`${SB_URL}?id=gt.0`, { method: "DELETE", headers: HEADERS });
+    sel.clear(); document.getElementById("delSelBtn").style.display = "none";
+  }
+  confirmNo(); lastStr = ""; load();
 }
 function openMedia() {
   const g = document.getElementById("mediaGrid"); g.innerHTML = "";
-  Object.values(msgs).forEach(m => { if (m && m.img) { const i = document.createElement("img"); i.src = m.img; i.className = "media-thumb"; g.appendChild(i); } });
+  msgs.forEach(m => { if (m && m.img) { const i = document.createElement("img"); i.src = m.img; i.className = "media-thumb"; g.appendChild(i); } });
   if (!g.innerHTML) g.innerHTML = "<p style='grid-column:1/-1;color:#777'>لا توجد صور</p>";
   document.getElementById("mediaModal").style.display = "flex";
 }
@@ -298,5 +313,3 @@ try {
   if (saved) { document.getElementById("loginInput").value = saved; doLogin(); }
 } catch(e) {}
 </script>
-
-</html>
