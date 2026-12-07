@@ -275,11 +275,11 @@ function showContacts() {
 
 function backToContacts() { showContacts(); }
 
-async function loadUsers() {
+  async function loadUsers() {
   if (!user || partner) return;
   let dbList = [];
   try {
-    const r = await fetch(USERS_URL + "?select=*&t=" + Date.now(), { headers: HEADERS, cache: "no-store" });
+   const r = await fetch(USERS_URL + "?select=*", { headers: HEADERS, cache: "no-store" });
     if (r.ok) {
       const data = await r.json();
       usersMap = {};
