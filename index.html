@@ -132,6 +132,25 @@ body.dark .menu-item{color:#e9edef;border-bottom-color:#2f3e46}
   <button type="button" class="icon-btn" onclick="document.getElementById('imgInput').click()">📷</button>
   <button type="button" class="icon-btn" id="micBtn" onclick="toggleVoice()">🎤</button>
   <span class="rec-timer" id="recTimer">🔴 0:00 (اضغط 🎤 للإرسال)</span>
+  <input type="text" class="msg-input" id="msgInput" placeholder="اكتب رسالة خاصة هنا..." oninput="onTyping()" onkeydown="if(event.key==='Enter')sendNow()">
+  <button type="button" class="send-btn" id="sendBtn" onclick="sendNow()">إرسال</button>
+</div>
+<div class="modal-overlay" id="confirmModal">
+  <div class="modal-box">
+    <div id="confirmText" style="font-weight:bold;margin-bottom:10px">هل تريد المسح من عندك فقط؟</div>
+    <div class="modal-btns">
+      <button type="button" class="m-btn" style="background:#d9534f" onclick="confirmYes()">نعم، امسح لدي</button>
+      <button type="button" class="m-btn" style="background:#777" onclick="confirmNo()">إلغاء</button>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="mediaModal">
+  <div class="modal-box">
+    <div style="font-weight:bold;margin-bottom:8px">🖼️ الوسائط المشتركة</div>
+    <div class="media-grid" id="mediaGrid"></div>
+    <button type="button" class="m-btn" style="background:#075e54;width:100%" onclick="document.getElementById('mediaModal').style.display='none'">إغلاق</button>
+  </div>
+</div>
 <script>
 const ADMIN_USER = "hossam";
 const BASE = "https://xbcfoaaphvmqjohhineh" + ".supabase.co/rest/v1";
@@ -379,38 +398,7 @@ async function respondReq(reqId, status, senderName) {
 
 async function deleteContact(e, targetName) {
   e.stopPropagation();
-  if (!confirm(`هل تريد حذف (${targetName}) من القائمة؟`)) return;
-  try {
-    const key = "h_contacts_" + user;
-    const saved = JSON.parse(localStorage.getItem(key) || "[]").filter(n => n.toLowerCase() !== targetName.toLowerCase());
-    localStorage.setItem(key, JSON.stringify(saved));
-  } catch(err) {}
-  if (isAdmin()) {
-    await fetch(`${USERS_URL}?name=eq.${encodeURIComponent(targetName)}`, { method: "DELETE", headers: HEADERS }).catch(() => {});
-  }
-  loadUsers();
-}
-
-async function addManualContact() {
-  const inp = document.getElementById("newContactInput");
-  const name = inp.value.trim();
-  if (!name || name.toLowerCase() === user.toLowerCase()) return;
-  inp.value = "";
-
-  await fetch(REQ_URL, {
-    method: "POST", headers: HEADERS, body: JSON.stringify({ sender: user, receiver: name, status: "pending" })
-  }).catch(() => {});
-
-  try {
-    const key = "h_contacts_" + user;
-    const saved = JSON.parse(localStorage.getItem(key) || "[]");
-    if (!saved.includes(name)) { saved.unshift(name); localStorage.setItem(key, JSON.stringify(saved)); }
-  } catch(e) {}
-  alert(`✅ تم إرسال طلب الإضافة إلى (${name})!`);
-  loadUsers();
-}
-
-function openPrivateChat(targetName) {
+  <script>
 function openPrivateChat(targetName) {
   partner = targetName;
   currentRoom = getRoomId(user, partner);
