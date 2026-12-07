@@ -117,7 +117,7 @@ body.dark .menu-item{color:#e9edef;border-bottom-color:#2f3e46}
     <div class="dropdown-menu" id="dropdownMenu">
       <button type="button" class="menu-item" onclick="openSearch()">🔍 البحث في الدردشة</button>
       <button type="button" class="menu-item" onclick="openMedia()">🖼️ عرض الوسائط</button>
-      <button type="button" class="menu-item" onclick="askClear()">🧹 مسح المحادثة</button>
+      <button type="button" class="menu-item" onclick="askClear()">🧹 مسح المحادثة لدي</button>
       <button type="button" class="menu-item" style="color:#d9534f;font-weight:bold" onclick="doLogout()">🚪 تسجيل الخروج</button>
     </div>
   </div>
@@ -137,9 +137,9 @@ body.dark .menu-item{color:#e9edef;border-bottom-color:#2f3e46}
 </div>
 <div class="modal-overlay" id="confirmModal">
   <div class="modal-box">
-    <div id="confirmText" style="font-weight:bold;margin-bottom:10px">هل تريد المسح بالفعل؟</div>
+    <div id="confirmText" style="font-weight:bold;margin-bottom:10px">هل تريد المسح من عندك فقط؟</div>
     <div class="modal-btns">
-      <button type="button" class="m-btn" style="background:#d9534f" onclick="confirmYes()">نعم، امسح</button>
+      <button type="button" class="m-btn" style="background:#d9534f" onclick="confirmYes()">نعم، امسح لدي</button>
       <button type="button" class="m-btn" style="background:#777" onclick="confirmNo()">إلغاء</button>
     </div>
   </div>
@@ -172,6 +172,18 @@ function isAdmin() { return user.trim().toLowerCase() === ADMIN_USER.toLowerCase
 function getRoomId(u1, u2) { return [u1.trim().toLowerCase(), u2.trim().toLowerCase()].sort().join("__"); }
 function setAvatarEl(el, name, imgData) { el.innerHTML = imgData ? `<img src="${imgData}">` : (name || "U")[0].toUpperCase(); }
 
+function getHiddenIds() {
+  try { return new Set(JSON.parse(localStorage.getItem("h_hidden_" + user) || "[]")); } catch(e) { return new Set(); }
+}
+
+function addHiddenIds(ids) {
+  try {
+    const s = getHiddenIds();
+    ids.forEach(id => s.add(String(id)));
+    localStorage.setItem("h_hidden_" + user, JSON.stringify(Array.from(s)));
+  } catch(e) {}
+}
+
 function playBeep() {
   try {
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -184,7 +196,7 @@ function playBeep() {
   } catch(e) {}
 }
 
-async function doLogin() {
+async function doLogin(autoPartner = "") {
   const v = document.getElementById("loginInput").value.trim();
   const p = document.getElementById("passInput").value.trim();
   if (!v || !p) { alert("من فضلك اكتب الاسم والرقم السري معاً"); return; }
@@ -219,7 +231,12 @@ async function doLogin() {
     document.getElementById("loginScreen").style.display = "none";
     setAvatarEl(document.getElementById("myAvatar"), user, myAvatar);
     document.getElementById("myTitle").innerText = (isAdmin() ? "👑 " : "") + "مرحباً " + user;
-    showContacts();
+
+    if (autoPartner) {
+      openPrivateChat(autoPartner);
+    } else {
+      showContacts();
+    }
   } catch(e) { alert("خطأ في الاتصال، حاول مرة أخرى"); }
   btn.innerText = "Start Chat"; btn.disabled = false;
 }
@@ -249,6 +266,7 @@ function changeMyAvatar(e) {
 function showContacts() {
   setTypingStatus("");
   partner = ""; currentRoom = "";
+  try { localStorage.removeItem("h_partner"); } catch(e) {}
   if (timer) clearInterval(timer);
   document.getElementById("contactsScreen").style.display = "flex";
   loadUsers();
@@ -261,9 +279,9 @@ function backToContacts() { showContacts(); }
 async function loadUsers() {
   if (!user || partner) return;
   let dbList = [], incomingReqs = [], acceptedFriends = [], allRoomMsgs = [];
+  const hidden = getHiddenIds();
 
   try {
-    // 1. جلب بيانات المستخدمين للصور
     const r = await fetch(`${USERS_URL}?select=*`, { headers: HEADERS, cache: "no-store" });
     if (r.ok) {
       const data = await r.json();
@@ -271,7 +289,6 @@ async function loadUsers() {
       data.forEach(x => { if (x.name) { usersMap[x.name.toLowerCase()] = x; dbList.push(x.name); } });
     }
 
-    // 2. جلب طلبات الصداقة الواردة والصادرة
     const rr = await fetch(`${REQ_URL}?select=*`, { headers: HEADERS, cache: "no-store" });
     if (rr.ok) {
       const rdata = await rr.json();
@@ -287,7 +304,6 @@ async function loadUsers() {
       });
     }
 
-    // 3. جلب الرسائل لحساب عداد الرسائل غير المقروءة لكل شخص
     const mr = await fetch(`${SB_URL}?select=id,u,room&room=ilike.*${encodeURIComponent(user.toLowerCase())}*&order=id.asc`, { headers: HEADERS, cache: "no-store" });
     if (mr.ok) allRoomMsgs = await mr.json();
   } catch(e) {}
@@ -299,14 +315,13 @@ async function loadUsers() {
   if (isAdmin()) {
     allNames = Array.from(new Set([...localSaved, ...acceptedFriends, ...dbList])).filter(n => n && n.toLowerCase() !== user.toLowerCase());
   } else {
-    const msgSenders = allRoomMsgs.filter(m => m.u && m.u.toLowerCase() !== user.toLowerCase()).map(m => m.u);
+    const msgSenders = allRoomMsgs.filter(m => !hidden.has(String(m.id)) && m.u && m.u.toLowerCase() !== user.toLowerCase()).map(m => m.u);
     allNames = Array.from(new Set([...localSaved, ...acceptedFriends, ...msgSenders])).filter(n => n && n.toLowerCase() !== user.toLowerCase());
   }
 
   const box = document.getElementById("contactsList");
   box.innerHTML = "";
 
-  // عرض طلبات الإضافة الواردة في الأعلى مع أزرار قبول ورفض
   incomingReqs.forEach(req => {
     const card = document.createElement("div");
     card.className = "req-card";
@@ -331,7 +346,7 @@ async function loadUsers() {
   allNames.forEach(name => {
     const room = getRoomId(user, name);
     const lastSeenId = Number(localStorage.getItem("h_seen_" + room) || 0);
-    const unreadCount = allRoomMsgs.filter(m => m.room === room && m.u && m.u.toLowerCase() !== user.toLowerCase() && Number(m.id) > lastSeenId).length;
+    const unreadCount = allRoomMsgs.filter(m => !hidden.has(String(m.id)) && m.room === room && m.u && m.u.toLowerCase() !== user.toLowerCase() && Number(m.id) > lastSeenId).length;
 
     const uObj = usersMap[name.toLowerCase()] || {};
     const item = document.createElement("div");
@@ -383,16 +398,10 @@ async function respondReq(reqId, status, senderName) {
 
 async function deleteContact(e, targetName) {
   e.stopPropagation();
-  if (!confirm(`هل تريد حذف (${targetName}) من القائمة؟`)) return;
-  try {
-    const key = "h_contacts_" + user;
-    const saved = JSON.parse(localStorage.getItem(key) || "[]").filter(n => n.toLowerCase() !== targetName.toLowerCase());
-    localStorage.setItem(key, JSON.stringify(saved));
-  } catch(err) {}
-  if (isAdmin()) {
-    function openPrivateChat(targetName) {
+  function openPrivateChat(targetName) {
   partner = targetName;
   currentRoom = getRoomId(user, partner);
+  try { localStorage.setItem("h_partner", partner); } catch(e) {}
   msgs = [];
   lastStr = "";
   lastMsgCount = -1;
@@ -414,7 +423,11 @@ async function deleteContact(e, targetName) {
 function doLogout() {
   setTypingStatus("");
   user = ""; myAvatar = ""; partner = ""; currentRoom = "";
-  try { localStorage.removeItem("h_user"); localStorage.removeItem("h_pass"); } catch(e) {}
+  try {
+    localStorage.removeItem("h_user");
+    localStorage.removeItem("h_pass");
+    localStorage.removeItem("h_partner");
+  } catch(e) {}
   if (timer) clearInterval(timer);
   if (usersTimer) clearInterval(usersTimer);
   document.getElementById("dropdownMenu").style.display = "none";
@@ -438,16 +451,18 @@ function onTyping() {
 
 async function load() {
   if (!user || !currentRoom) return;
+  const hidden = getHiddenIds();
   try {
     const url = `${SB_URL}?select=*&room=eq.${encodeURIComponent(currentRoom)}&order=id.asc`;
     const r = await fetch(url, { headers: HEADERS, cache: "no-store" });
     if (r.ok) {
-      const d = await r.json();
-      if (d && d.length > 0) {
-        const maxId = d[d.length - 1].id;
+      const rawData = await r.json();
+      const d = (rawData || []).filter(m => !hidden.has(String(m.id)));
+      if (rawData && rawData.length > 0) {
+        const maxId = rawData[rawData.length - 1].id;
         try { localStorage.setItem("h_seen_" + currentRoom, String(maxId)); } catch(e) {}
       }
-      const s = JSON.stringify(d || []);
+      const s = JSON.stringify(d);
       if (s !== lastStr) {
         if (lastMsgCount !== -1 && d.length > lastMsgCount) {
           const lastM = d[d.length - 1];
@@ -455,7 +470,7 @@ async function load() {
         }
         lastMsgCount = d.length;
         lastStr = s;
-        msgs = d || [];
+        msgs = d;
         draw(document.getElementById("searchInput").value);
       }
     }
@@ -604,18 +619,22 @@ function openSearch() { document.getElementById("searchBar").style.display = "fl
 function closeSearch() { document.getElementById("searchBar").style.display = "none"; document.getElementById("searchInput").value = ""; draw(); }
 function onSearch() { draw(document.getElementById("searchInput").value); }
 function toggleDark() { document.body.classList.toggle("dark"); document.getElementById("themeBtn").innerText = document.body.classList.contains("dark") ? "☀️" : "🌙"; }
-function askDel() { act = "sel"; document.getElementById("confirmText").innerText = `حذف (${sel.size}) رسالة؟`; document.getElementById("confirmModal").style.display = "flex"; }
-function askClear() { act = "all"; document.getElementById("confirmText").innerText = "مسح هذه المحادثة الخاصة بالكامل؟"; document.getElementById("confirmModal").style.display = "flex"; }
+function askDel() { act = "sel"; document.getElementById("confirmText").innerText = `حذف (${sel.size}) رسالة من عندك فقط؟`; document.getElementById("confirmModal").style.display = "flex"; }
+function askClear() { act = "all"; document.getElementById("confirmText").innerText = "مسح هذه المحادثة من عندك فقط؟ (ستبقى عند الطرف الآخر)"; document.getElementById("confirmModal").style.display = "flex"; }
 function confirmNo() { document.getElementById("confirmModal").style.display = "none"; act = null; }
-async function confirmYes() {
+function confirmYes() {
   if (act === "sel") {
-    for (const id of sel) await fetch(`${SB_URL}?id=eq.${id}`, { method: "DELETE", headers: HEADERS });
-    sel.clear(); document.getElementById("delSelBtn").style.display = "none";
+    addHiddenIds(Array.from(sel));
+    sel.clear();
+    document.getElementById("delSelBtn").style.display = "none";
   } else if (act === "all") {
-    await fetch(`${SB_URL}?room=eq.${encodeURIComponent(currentRoom)}`, { method: "DELETE", headers: HEADERS });
-    sel.clear(); document.getElementById("delSelBtn").style.display = "none";
+    addHiddenIds(msgs.map(m => m.id));
+    sel.clear();
+    document.getElementById("delSelBtn").style.display = "none";
   }
-  confirmNo(); lastStr = ""; load();
+  confirmNo();
+  lastStr = "";
+  load();
 }
 function openMedia() {
   const g = document.getElementById("mediaGrid"); g.innerHTML = "";
@@ -627,10 +646,11 @@ function openMedia() {
 try {
   const savedU = localStorage.getItem("h_user");
   const savedP = localStorage.getItem("h_pass");
+  const savedPartner = localStorage.getItem("h_partner") || "";
   if (savedU && savedP) {
     document.getElementById("loginInput").value = savedU;
     document.getElementById("passInput").value = savedP;
-    doLogin();
+    doLogin(savedPartner);
   }
 } catch(e) {}
 </script>
