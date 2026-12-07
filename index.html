@@ -219,9 +219,23 @@ async function loadUsers() {
         <div style="font-weight:bold;font-size:16px">${name}</div>
         <div style="font-size:12px;color:#075e54">🔒 اضغط لفتح المحادثة الخاصة</div>
       </div>
+      <button type="button" onclick="deleteContact(event, '${name}')" style="background:#d9534f;color:#fff;border:none;padding:6px 10px;border-radius:8px;font-size:13px;cursor:pointer">🗑️ حذف</button>
     `;
     box.appendChild(item);
   });
+}
+
+async function deleteContact(e, targetName) {
+  e.stopPropagation();
+  if (!confirm(`هل تريد حذف (${targetName}) من القائمة؟`)) return;
+  try {
+    const key = "h_contacts_" + user;
+    const saved = JSON.parse(localStorage.getItem(key) || "[]").filter(n => n.toLowerCase() !== targetName.toLowerCase());
+    localStorage.setItem(key, JSON.stringify(saved));
+  } catch(err) {}
+  await fetch(`${USERS_URL}?name=eq.${encodeURIComponent(targetName)}`, { method: "DELETE", headers: HEADERS }).catch(() => {});
+  loadUsers();
+}
 }
 
 function addManualContact() {
