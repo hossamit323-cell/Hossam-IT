@@ -1,145 +1,3 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Hossam IT Private Chat</title>
-<style>
-*{box-sizing:border-box}
-html,body{margin:0;padding:0;height:100%;overflow:hidden;font-family:Tahoma,Arial,sans-serif;background:#ece5dd;display:flex;flex-direction:column}
-.login-screen{position:fixed;inset:0;background:#075e54;display:flex;align-items:center;justify-content:center;z-index:2000;padding:20px;direction:ltr}
-.login-card{background:#fff;padding:28px 22px;border-radius:16px;width:100%;max-width:350px;text-align:center}
-.login-title{font-size:20px;font-weight:bold;color:#075e54;margin:0 0 8px}
-.login-sub{font-size:13px;color:#666;margin:0 0 18px}
-.login-input{width:100%;padding:12px;border:2px solid #ddd;border-radius:10px;font-size:15px;margin-bottom:14px;direction:ltr}
-.login-btn{width:100%;padding:12px;background:#075e54;color:#fff;border:none;border-radius:10px;font-size:16px;font-weight:bold;cursor:pointer}
-.contacts-screen{position:fixed;inset:0;background:#fff;z-index:1500;display:none;flex-direction:column}
-.contacts-list{flex:1;overflow-y:auto;padding:10px}
-.contact-item{display:flex;align-items:center;gap:12px;padding:12px;border-bottom:1px solid #eee;cursor:pointer;border-radius:10px}
-.contact-item:hover{background:#f5f5f5}
-.add-contact-box{padding:10px;background:#f0f0f0;display:flex;gap:8px}
-.header{background:#075e54;color:#fff;padding:12px 15px;font-size:17px;font-weight:bold;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;position:relative}
-.user-info{display:flex;align-items:center;gap:10px}
-.back-btn{background:transparent;border:none;color:#fff;font-size:20px;cursor:pointer;padding:0 5px}
-.avatar{width:38px;height:38px;background:#25d366;color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:bold;flex-shrink:0}
-.status{font-size:11px;color:#b2dfdb;font-weight:normal}
-.header-actions{display:flex;align-items:center;gap:5px;position:relative}
-.h-btn{border:none;padding:6px 9px;border-radius:8px;font-size:12px;cursor:pointer;color:#fff;font-weight:bold}
-.theme-btn{background:#128c7e}.del-sel-btn{background:#e65100;display:none}.dots-btn{background:transparent;font-size:20px;padding:2px 8px}
-.dropdown-menu{position:absolute;top:42px;left:0;background:#fff;border-radius:10px;box-shadow:0 4px 12px rgba(0,0,0,.25);min-width:185px;display:none;flex-direction:column;z-index:500}
-.menu-item{padding:11px 14px;border:none;background:transparent;text-align:right;font-size:14px;cursor:pointer;color:#111;border-bottom:1px solid #eee}
-.search-bar{background:#054d44;padding:8px 12px;display:none;align-items:center;gap:8px;flex-shrink:0}
-.search-input{flex:1;padding:8px 12px;border:none;border-radius:20px;outline:none;font-size:14px}
-.close-search{background:#d9534f;color:#fff;border:none;padding:6px 10px;border-radius:15px;font-size:12px;cursor:pointer}
-.chat-box{flex:1;min-height:0;padding:15px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;background:#efeae2}
-.msg{max-width:85%;padding:8px 12px 6px;border-radius:12px;font-size:15px;line-height:1.5;word-wrap:break-word;display:flex;flex-direction:column;box-shadow:0 1px 2px rgba(0,0,0,.2);white-space:pre-line;cursor:pointer;border:2px solid transparent}
-.me{background:#dcf8c6;color:#111;align-self:flex-start}
-.other{background:#fff;color:#111;align-self:flex-end}
-.msg.selected{border-color:#0288d1;background:#b3e5fc!important;color:#000!important}
-.chat-img{max-width:100%;max-height:220px;border-radius:8px;margin-bottom:4px}
-.chat-audio{width:240px;max-width:100%;height:40px;margin-top:4px}
-.msg-time{font-size:10px;color:#777;margin-top:4px;align-self:flex-end;direction:ltr}
-.input-area{background:#f0f0f0;padding:10px;display:flex;align-items:center;gap:6px;flex-shrink:0}
-.icon-btn{background:#e0e0e0;color:#075e54;border:none;width:40px;height:40px;border-radius:50%;font-size:18px;cursor:pointer;flex-shrink:0}
-.icon-btn.recording{background:#d9534f;color:#fff}
-.rec-timer{display:none;color:#d9534f;font-weight:bold;font-size:14px;direction:ltr;padding:0 6px;flex:1}
-.msg-input{flex:1;padding:11px 14px;border:none;border-radius:25px;outline:none;font-size:15px;min-width:0}
-.send-btn{background:#075e54;color:#fff;border:none;padding:0 16px;height:40px;border-radius:25px;font-weight:bold;cursor:pointer;flex-shrink:0}
-.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:999;padding:16px}
-.modal-box{background:#fff;color:#111;padding:20px;border-radius:14px;width:100%;max-width:350px;text-align:center}
-.media-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-height:50vh;overflow-y:auto;margin:12px 0}
-.media-thumb{width:100%;height:90px;object-fit:cover;border-radius:8px}
-.modal-btns{display:flex;gap:10px;margin-top:15px}
-.m-btn{flex:1;padding:10px;border:none;border-radius:8px;color:#fff;font-weight:bold;cursor:pointer}
-body.dark,body.dark .contacts-screen{background:#0b141a;color:#e9edef}
-body.dark .header,body.dark .input-area,body.dark .modal-box,body.dark .add-contact-box{background:#202c33;color:#e9edef}
-body.dark .contact-item{border-bottom-color:#202c33}
-body.dark .contact-item:hover{background:#202c33}
-body.dark .chat-box{background:#0b141a}
-body.dark .me{background:#005c4b;color:#e9edef}
-body.dark .other{background:#202c33;color:#e9edef}
-body.dark .msg-input,body.dark .icon-btn{background:#2a3942;color:#e9edef}
-body.dark .dropdown-menu{background:#233138}
-body.dark .menu-item{color:#e9edef;border-bottom-color:#2f3e46}
-</style>
-</head>
-<body>
-<div class="login-screen" id="loginScreen">
-  <div class="login-card">
-    <h2 class="login-title">Welcome to Hossam IT</h2>
-    <p class="login-sub">Enter your Name or Phone Number</p>
-    <input type="text" class="login-input" id="loginInput" placeholder="Name or Phone..." onkeydown="if(event.key==='Enter')doLogin()">
-    <button type="button" class="login-btn" onclick="doLogin()">Start Chat</button>
-  </div>
-</div>
-
-<!-- شاشة اختيار الشخص للمحادثة الخاصة -->
-<div class="contacts-screen" id="contactsScreen">
-  <div class="header">
-    <div class="user-info">
-      <div class="avatar" id="myAvatar">H</div>
-      <div><div id="myTitle">Hossam IT</div><div class="status">اختر شخصاً للمحادثة الخاصة</div></div>
-    </div>
-    <div class="header-actions">
-      <button type="button" class="h-btn theme-btn" onclick="toggleDark()">🌙</button>
-      <button type="button" class="h-btn" style="background:#d9534f" onclick="doLogout()">خروج</button>
-    </div>
-  </div>
-  <div class="add-contact-box">
-    <input type="text" class="msg-input" id="newContactInput" placeholder="اكتب اسم أو رقم الشخص لإضافته..." onkeydown="if(event.key==='Enter')addManualContact()">
-    <button type="button" class="send-btn" onclick="addManualContact()">+ إضافة</button>
-  </div>
-  <div class="contacts-list" id="contactsList"></div>
-</div>
-
-<!-- شاشة الدردشة الخاصة -->
-<div class="header">
-  <div class="user-info">
-    <button type="button" class="back-btn" onclick="backToContacts()">➔</button>
-    <div class="avatar" id="chatAvatar">P</div>
-    <div><div id="chatTitle">محادثة خاصة</div><div class="status">🔒 محادثة خاصة مشفرة بينكما</div></div>
-  </div>
-  <div class="header-actions">
-    <button type="button" class="h-btn del-sel-btn" id="delSelBtn" onclick="askDel()">🗑️ حذف</button>
-    <button type="button" class="h-btn theme-btn" id="themeBtn" onclick="toggleDark()">🌙</button>
-    <button type="button" class="h-btn dots-btn" onclick="toggleDots(event)">⋮</button>
-    <div class="dropdown-menu" id="dropdownMenu">
-      <button type="button" class="menu-item" onclick="openSearch()">🔍 البحث في الدردشة</button>
-      <button type="button" class="menu-item" onclick="openMedia()">🖼️ عرض الوسائط</button>
-      <button type="button" class="menu-item" onclick="askClear()">🧹 مسح المحادثة</button>
-      <button type="button" class="menu-item" style="color:#d9534f;font-weight:bold" onclick="doLogout()">🚪 تسجيل الخروج</button>
-    </div>
-  </div>
-</div>
-<div class="search-bar" id="searchBar">
-  <input type="text" class="search-input" id="searchInput" placeholder="ابحث هنا..." oninput="onSearch()">
-  <button type="button" class="close-search" onclick="closeSearch()">إغلاق</button>
-</div>
-<div class="chat-box" id="chatBox"></div>
-<div class="input-area">
-  <input type="file" id="imgInput" accept="image/*" style="display:none" onchange="onImg(event)">
-  <button type="button" class="icon-btn" onclick="document.getElementById('imgInput').click()">📷</button>
-  <button type="button" class="icon-btn" id="micBtn" onclick="toggleVoice()">🎤</button>
-  <span class="rec-timer" id="recTimer">🔴 0:00 (اضغط 🎤 للإرسال)</span>
-  <input type="text" class="msg-input" id="msgInput" placeholder="اكتب رسالة خاصة هنا..." onkeydown="if(event.key==='Enter')sendNow()">
-  <button type="button" class="send-btn" id="sendBtn" onclick="sendNow()">إرسال</button>
-</div>
-<div class="modal-overlay" id="confirmModal">
-  <div class="modal-box">
-    <div id="confirmText" style="font-weight:bold;margin-bottom:10px">هل تريد المسح بالفعل؟</div>
-    <div class="modal-btns">
-      <button type="button" class="m-btn" style="background:#d9534f" onclick="confirmYes()">نعم، امسح</button>
-      <button type="button" class="m-btn" style="background:#777" onclick="confirmNo()">إلغاء</button>
-    </div>
-  </div>
-</div>
-<div class="modal-overlay" id="mediaModal">
-  <div class="modal-box">
-    <div style="font-weight:bold;margin-bottom:8px">🖼️ الوسائط المشتركة</div>
-    <div class="media-grid" id="mediaGrid"></div>
-    <button type="button" class="m-btn" style="background:#075e54;width:100%" onclick="document.getElementById('mediaModal').style.display='none'">إغلاق</button>
-  </div>
-</div>
 <script>
 const BASE = "https://xbcfoaaphvmqjohhineh" + ".supabase.co/rest/v1";
 const SB_URL = BASE + "/messages";
@@ -264,8 +122,7 @@ function doLogout() {
   document.getElementById("contactsScreen").style.display = "none";
   document.getElementById("loginScreen").style.display = "flex";
 }
-
-async function load() {
+  async function load() {
   if (!user || !currentRoom) return;
   try {
     const url = `${SB_URL}?select=*&room=eq.${encodeURIComponent(currentRoom)}&order=id.asc&t=${Date.now()}`;
@@ -413,3 +270,23 @@ async function confirmYes() {
   if (act === "sel") {
     for (const id of sel) await fetch(`${SB_URL}?id=eq.${id}`, { method: "DELETE", headers: HEADERS });
     sel.clear(); document.getElementById("delSelBtn").style.display = "none";
+  } else if (act === "all") {
+    await fetch(`${SB_URL}?room=eq.${encodeURIComponent(currentRoom)}`, { method: "DELETE", headers: HEADERS });
+    sel.clear(); document.getElementById("delSelBtn").style.display = "none";
+  }
+  confirmNo(); lastStr = ""; load();
+}
+function openMedia() {
+  const g = document.getElementById("mediaGrid"); g.innerHTML = "";
+  msgs.forEach(m => { if (m && m.img) { const i = document.createElement("img"); i.src = m.img; i.className = "media-thumb"; g.appendChild(i); } });
+  if (!g.innerHTML) g.innerHTML = "<p style='grid-column:1/-1;color:#777'>لا توجد صور</p>";
+  document.getElementById("mediaModal").style.display = "flex";
+}
+
+try {
+  const saved = localStorage.getItem("h_user");
+  if (saved) { document.getElementById("loginInput").value = saved; doLogin(); }
+} catch(e) {}
+</script>
+</body>
+</html>
