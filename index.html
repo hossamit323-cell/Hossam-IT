@@ -157,7 +157,7 @@ function getRoomId(u1, u2) {
   return [u1.trim().toLowerCase(), u2.trim().toLowerCase()].sort().join("__");
 }
 
-async function doLogin() {
+function doLogin() {
   const v = document.getElementById("loginInput").value.trim();
   if (!v) return;
   user = v;
@@ -166,9 +166,6 @@ async function doLogin() {
   document.getElementById("myAvatar").innerText = user[0].toUpperCase();
   document.getElementById("myTitle").innerText = "مرحباً " + user;
   
-  // تسجيل المستخدم في قاعدة البيانات ليظهر للآخرين
-  fetch(USERS_URL, {
-     // تسجيل المستخدم في قاعدة البيانات ليظهر للآخرين فوراً
   fetch(USERS_URL, {
     method: "POST",
     headers: HEADERS,
@@ -203,7 +200,6 @@ async function loadUsers() {
     }
   } catch(e) {}
 
-  // دمج جهات الاتصال المحفوظة محلياً
   let localSaved = [];
   try { localSaved = JSON.parse(localStorage.getItem("h_contacts_" + user) || "[]"); } catch(e) {}
   const allNames = Array.from(new Set([...localSaved, ...list])).filter(n => n && n.toLowerCase() !== user.toLowerCase());
@@ -415,25 +411,5 @@ function askClear() { act = "all"; document.getElementById("confirmText").innerT
 function confirmNo() { document.getElementById("confirmModal").style.display = "none"; act = null; }
 async function confirmYes() {
   if (act === "sel") {
- for (const id of sel) await fetch(`${SB_URL}?id=eq.${id}`, { method: "DELETE", headers: HEADERS });
+    for (const id of sel) await fetch(`${SB_URL}?id=eq.${id}`, { method: "DELETE", headers: HEADERS });
     sel.clear(); document.getElementById("delSelBtn").style.display = "none";
-  } else if (act === "all") {
-    await fetch(`${SB_URL}?room=eq.${encodeURIComponent(currentRoom)}`, { method: "DELETE", headers: HEADERS });
-    sel.clear(); document.getElementById("delSelBtn").style.display = "none";
-  }
-  confirmNo(); lastStr = ""; load();
-}
-function openMedia() {
-  const g = document.getElementById("mediaGrid"); g.innerHTML = "";
-  msgs.forEach(m => { if (m && m.img) { const i = document.createElement("img"); i.src = m.img; i.className = "media-thumb"; g.appendChild(i); } });
-  if (!g.innerHTML) g.innerHTML = "<p style='grid-column:1/-1;color:#777'>لا توجد صور</p>";
-  document.getElementById("mediaModal").style.display = "flex";
-}
-
-try {
-  const saved = localStorage.getItem("h_user");
-  if (saved) { document.getElementById("loginInput").value = saved; doLogin(); }
-} catch(e) {}
-</script>
-</body>
-</html>
