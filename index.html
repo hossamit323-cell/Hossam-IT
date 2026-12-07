@@ -168,8 +168,10 @@ async function doLogin() {
   
   // تسجيل المستخدم في قاعدة البيانات ليظهر للآخرين
   fetch(USERS_URL, {
+     // تسجيل المستخدم في قاعدة البيانات ليظهر للآخرين فوراً
+  fetch(USERS_URL, {
     method: "POST",
-    headers: Object.assign({}, HEADERS, { "Prefer": "resolution=ignore-duplicates" }),
+    headers: HEADERS,
     body: JSON.stringify({ name: user })
   }).catch(() => {});
 
