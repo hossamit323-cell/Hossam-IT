@@ -102,11 +102,13 @@ body.dark .menu-item{color:#e9edef;border-bottom-color:#2f3e46}
     <div class="header-actions">
       <button type="button" class="h-btn theme-btn" onclick="toggleDark()">🌙</button>
       <button type="button" class="h-btn dots-btn" onclick="toggleMainDots(event)">⋮</button>
-            <div class="dropdown-menu" id="mainDropdownMenu">
-        <button type="button" class="menu-item" id="menuSettingsBtn" onclick="openSettings()">⚙️ الإعدادات (الملف الشخصي)</button>
-        <button type="button" class="menu-item" id="menuLangBtn" onclick="openLangModal()">🌐 اللغة / Language</button>
-        <button type="button" class="menu-item" id="menuLogoutBtn" style="color:#d9534f;font-weight:bold" onclick="doLogout()">🚪 تسجيل الخروج</button>
-      </div>
+            <div class="dropdown-menu" id="dropdownMenu">
+  <button type="button" class="menu-item" id="chatSearchBtn" onclick="openSearch()">🔍 البحث في الدردشة</button>
+  <button type="button" class="menu-item" id="chatMediaBtn" onclick="openMedia()">🖼️ عرض الوسائط</button>
+  <button type="button" class="menu-item" id="chatClearBtn" onclick="askClear()">🧹 مسح المحادثة لدي</button>
+  <button type="button" class="menu-item" id="chatLogoutBtn" style="color:#d9534f;font-weight:bold" onclick="doLogout()">🚪 تسجيل الخروج</button>
+</div>
+
 
     </div>
   </div>
@@ -120,13 +122,14 @@ body.dark .menu-item{color:#e9edef;border-bottom-color:#2f3e46}
   <div class="modal-overlay" id="phonebookModal" style="z-index:1700">
     <div class="modal-box" style="max-width:380px;text-align:right">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-        <span style="font-weight:bold;font-size:16px">📱 جهات الاتصال</span>
+               <span id="pbTitle" style="font-weight:bold;font-size:16px">📱 جهات الاتصال</span>
         <button type="button" onclick="document.getElementById('phonebookModal').style.display='none'" style="background:transparent;border:none;font-size:18px;cursor:pointer">✖</button>
       </div>
-      <button type="button" onclick="syncMobileContacts()" style="background:#25d366;color:#fff;border:none;padding:10px;border-radius:10px;width:100%;font-weight:bold;margin-bottom:10px;cursor:pointer">🔄 جلب الأرقام المسجلة من الموبايل</button>
+      <button type="button" id="pbSyncBtn" onclick="syncMobileContacts()" style="background:#25d366;color:#fff;border:none;padding:10px;border-radius:10px;width:100%;font-weight:bold;margin-bottom:10px;cursor:pointer">🔄 جلب الأرقام المسجلة من الموبايل</button>
       <div style="display:flex;gap:6px;margin-bottom:10px">
         <input type="tel" class="msg-input" id="modalPhoneInput" placeholder="أو اكتب رقم الموبايل هنا..." style="border:1px solid #ddd" onkeydown="if(event.key==='Enter')addFromModal()">
-        <button type="button" class="send-btn" onclick="addFromModal()">+ إضافة</button>
+        <button type="button" id="pbAddBtn" class="send-btn" onclick="addFromModal()">+ إضافة</button>
+
       </div>
       <div id="modalContactsList" style="max-height:45vh;overflow-y:auto;border-top:1px solid #eee;padding-top:8px"></div>
     </div>
@@ -173,12 +176,13 @@ body.dark .menu-item{color:#e9edef;border-bottom-color:#2f3e46}
   <div class="header-actions">
     <button type="button" class="h-btn del-sel-btn" id="delSelBtn" onclick="askDel()">🗑️ حذف</button>
     <button type="button" class="h-btn theme-btn" id="themeBtn" onclick="toggleDark()">🌙</button>
-    <button type="button" class="h-btn dots-btn" onclick="toggleDots(event)">⋮</button>
-    <div class="dropdown-menu" id="dropdownMenu">
-      <button type="button" class="menu-item" onclick="openSearch()">🔍 البحث في الدردشة</button>
-      <button type="button" class="menu-item" onclick="openMedia()">🖼️ عرض الوسائط</button>
-      <button type="button" class="menu-item" onclick="askClear()">🧹 مسح المحادثة لدي</button>
-            <button type="button" class="menu-item" style="color:#d9534f;font-weight:bold" onclick="doLogout()">🚪 تسجيل الخروج</button>
+        <div class="dropdown-menu" id="dropdownMenu">
+      <button type="button" class="menu-item" id="chatSearchBtn" onclick="openSearch()">🔍 البحث في الدردشة</button>
+      <button type="button" class="menu-item" id="chatMediaBtn" onclick="openMedia()">🖼️ عرض الوسائط</button>
+      <button type="button" class="menu-item" id="chatClearBtn" onclick="askClear()">🧹 مسح المحادثة لدي</button>
+      <button type="button" class="menu-item" id="chatLogoutBtn" style="color:#d9534f;font-weight:bold" onclick="doLogout()">🚪 تسجيل الخروج</button>
+    </div>
+
     </div>
   </div>
 </div>
@@ -888,32 +892,52 @@ function openLangModal() {
   document.getElementById("langModal").style.display = "flex";
 }
 
+function isEn() { return (localStorage.getItem("h_lang") || "ar") === "en"; }
+
 function setAppLang(lang) {
   try { localStorage.setItem("h_lang", lang); } catch(e) {}
   document.documentElement.lang = lang;
   document.documentElement.dir = lang === "en" ? "ltr" : "rtl";
 
-  const isEn = lang === "en";
+  const en = lang === "en";
   const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.innerText = txt; };
   const setPlh = (id, txt) => { const el = document.getElementById(id); if (el) el.placeholder = txt; };
 
-  setTxt("menuSettingsBtn", isEn ? "⚙️ Settings (Profile)" : "⚙️ الإعدادات (الملف الشخصي)");
-  setTxt("menuLangBtn", isEn ? "🌐 Language / اللغة" : "🌐 اللغة / Language");
-  setTxt("menuLogoutBtn", isEn ? "🚪 Logout" : "🚪 تسجيل الخروج");
-  setPlh("msgInput", isEn ? "Type a private message..." : "اكتب رسالة خاصة هنا...");
-  setTxt("sendBtn", isEn ? "Send" : "إرسال");
-  setPlh("searchInput", isEn ? "Search messages..." : "ابحث هنا...");
-  setPlh("modalPhoneInput", isEn ? "Or enter phone number..." : "أو اكتب رقم الموبايل هنا...");
+  // القوائم الرئيسية
+  setTxt("menuSettingsBtn", en ? "⚙️ Settings (Profile)" : "⚙️ الإعدادات (الملف الشخصي)");
+  setTxt("menuLangBtn", en ? "🌐 Language / اللغة" : "🌐 اللغة / Language");
+  setTxt("menuLogoutBtn", en ? "🚪 Logout" : "🚪 تسجيل الخروج");
+
+  // نافذة جهات الاتصال
+  setTxt("pbTitle", en ? "📱 Contacts" : "📱 جهات الاتصال");
+  setTxt("pbSyncBtn", en ? "🔄 Sync Registered Mobile Contacts" : "🔄 جلب الأرقام المسجلة من الموبايل");
+  setPlh("modalPhoneInput", en ? "Or enter phone number..." : "أو اكتب رقم الموبايل هنا...");
+  setTxt("pbAddBtn", en ? "+ Add" : "+ إضافة");
+
+  // شاشة المحادثة
+  setTxt("chatStatus", en ? "🔒 End-to-end encrypted chat" : "🔒 محادثة خاصة مشفرة");
+  setTxt("chatSearchBtn", en ? "🔍 Search Chat" : "🔍 البحث في الدردشة");
+  setTxt("chatMediaBtn", en ? "🖼️ Shared Media" : "🖼️ عرض الوسائط");
+  setTxt("chatClearBtn", en ? "🧹 Clear Chat for Me" : "🧹 مسح المحادثة لدي");
+  setTxt("chatLogoutBtn", en ? "🚪 Logout" : "🚪 تسجيل الخروج");
+  setPlh("msgInput", en ? "Type a message..." : "اكتب رسالة خاصة هنا...");
+  setTxt("sendBtn", en ? "Send" : "إرسال");
+  setPlh("searchInput", en ? "Search here..." : "ابحث هنا...");
+
+  // نافذة الإعدادات
+  const setBox = document.getElementById("settingsModal");
+  if (setBox) {
+    setBox.querySelector("span").innerText = en ? "⚙️ Settings & Profile" : "⚙️ الإعدادات والملف الشخصي";
+    setPlh("editNameInput", en ? "Your Name..." : "اسمك...");
+    setBox.querySelector(".login-btn").innerText = en ? "💾 Save Changes" : "💾 حفظ التعديلات";
+  }
 
   const modal = document.getElementById("langModal");
   if (modal) modal.style.display = "none";
+  if (typeof loadUsers === "function" && !partner) loadUsers();
 }
 
 try {
-  const savedLang = localStorage.getItem("h_lang") || "ar";
-  setAppLang(savedLang);
+  setAppLang(localStorage.getItem("h_lang") || "ar");
 } catch(e) {}
 
-</script>
-</body>
-</html>
