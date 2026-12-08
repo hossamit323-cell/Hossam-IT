@@ -423,7 +423,7 @@ async function phoneLogin(autoPartner = "") {
       myAvatar = data[0].avatar || "";
     }
 
-     else {
+    } else {
                const ins = await fetch(USERS_URL, {
         method: "POST",
         headers: HEADERS,
