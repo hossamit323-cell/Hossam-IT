@@ -148,6 +148,40 @@ body.dark .menu-item{color:#e9edef;border-bottom-color:#2f3e46}
       <button type="button" class="menu-item" onclick="openSearch()">🔍 البحث في الدردشة</button>
       <button type="button" class="menu-item" onclick="openMedia()">🖼️ عرض الوسائط</button>
       <button type="button" class="menu-item" onclick="askClear()">🧹 مسح المحادثة لدي</button>
+            <button type="button" class="menu-item" style="color:#d9534f;font-weight:bold" onclick="doLogout()">🚪 تسجيل الخروج</button>
+    </div>
+  </div>
+</div>
+<div class="search-bar" id="searchBar">
+  <input type="text" class="search-input" id="searchInput" placeholder="ابحث هنا..." oninput="onSearch()">
+  <button type="button" class="close-search" onclick="closeSearch()">إغلاق</button>
+</div>
+<div class="chat-box" id="chatBox"></div>
+<div class="input-area">
+  <input type="file" id="imgInput" accept="image/*" style="display:none" onchange="onImg(event)">
+  <button type="button" class="icon-btn" onclick="document.getElementById('imgInput').click()">📷</button>
+  <button type="button" class="icon-btn" id="micBtn" onclick="toggleVoice()">🎤</button>
+  <span class="rec-timer" id="recTimer">🔴 0:00 (اضغط 🎤 للإرسال)</span>
+  <input type="text" class="msg-input" id="msgInput" placeholder="اكتب رسالة خاصة هنا..." oninput="onTyping()" onkeydown="if(event.key==='Enter')sendNow()">
+  <button type="button" class="send-btn" id="sendBtn" onclick="sendNow()">إرسال</button>
+</div>
+<div class="modal-overlay" id="confirmModal">
+  <div class="modal-box">
+    <div id="confirmText" style="font-weight:bold;margin-bottom:10px">هل تريد المسح من عندك فقط؟</div>
+    <div class="modal-btns">
+      <button type="button" class="m-btn" style="background:#d9534f" onclick="confirmYes()">نعم، امسح لدي</button>
+      <button type="button" class="m-btn" style="background:#777" onclick="confirmNo()">إلغاء</button>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="mediaModal">
+  <div class="modal-box">
+    <div style="font-weight:bold;margin-bottom:8px">🖼️ الوسائط المشتركة</div>
+    <div class="media-grid" id="mediaGrid"></div>
+    <button type="button" class="m-btn" style="background:#075e54;width:100%" onclick="document.getElementById('mediaModal').style.display='none'">إغلاق</button>
+  </div>
+</div>
+
       <script>
 const ADMIN_USER = "hossam";
 const BASE = "https://xbcfoaaphvmqjohhineh" + ".supabase.co/rest/v1";
