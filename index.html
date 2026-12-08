@@ -598,7 +598,7 @@ async function openPhonebookModal() {
   });
 }
 
-  } catch(e) {}
+   catch(e) {}
 
   if (isAdmin()) saved = Array.from(new Set([...saved, ...Object.keys(usersMap)])).filter(n => n.toLowerCase() !== user.toLowerCase());
 
