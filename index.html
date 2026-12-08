@@ -447,17 +447,21 @@ async function phoneLogin(autoPartner = "") {
       localStorage.setItem("h_user", displayName);
     } catch(e) {}
 
-    document.getElementById("loginScreen").style.display = "none";
-    setAvatarEl(document.getElementById("myAvatar"), displayName, myAvatar);
-   
+        const ls = document.getElementById("loginScreen");
+    if (ls) ls.style.display = "none";
+    const avEl = document.getElementById("myAvatar");
+    if (avEl) setAvatarEl(avEl, displayName, myAvatar);
+
     if (autoPartner) {
       openPrivateChat(autoPartner);
     } else {
       showContacts();
     }
-  } catch(e) {
-    alert("Connection error, please try again.");
+  } catch (e) {
+    console.error("Login Error:", e);
+    alert("Error: " + (e.message || "Connection error"));
   }
+
   if (btn) { btn.innerText = "✅ Start Chat"; btn.disabled = false; }
 }
 
