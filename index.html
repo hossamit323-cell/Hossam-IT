@@ -94,42 +94,58 @@ body.dark .menu-item{color:#e9edef;border-bottom-color:#2f3e46}
 <div class="contacts-screen" id="contactsScreen">
   <div class="header">
     <div class="user-info">
-      <input type="file" id="avatarInput" accept="image/*" style="display:none" onchange="changeMyAvatar(event)">
-      <div class="avatar" id="myAvatar" title="اضغط لتغيير صورتك" onclick="document.getElementById('avatarInput').click()">H</div>
-      <div>
-        <div id="myTitle">Hossam IT</div>
-        <div class="status" onclick="document.getElementById('avatarInput').click()" style="cursor:pointer">📷 اضغط على صورتك لتغييرها</div>
-      </div>
+      <div style="font-size:20px;font-weight:bold;letter-spacing:0.5px">WelcomChat</div>
     </div>
     <div class="header-actions">
       <button type="button" class="h-btn theme-btn" onclick="toggleDark()">🌙</button>
-      <button type="button" class="h-btn" style="background:#d9534f" onclick="doLogout()">خروج</button>
-    </div>
-  </div>
-  <div class="add-contact-box">
-    <div class="add-row">
-      <input type="text" class="msg-input" id="newContactInput" placeholder="اكتب اسم أو رقم الشخص لإرسال طلب..." onkeydown="if(event.key==='Enter')addManualContact()">
-      <button type="button" class="send-btn" onclick="addManualContact()">+ طلب إضافة</button>
-    </div>
-      <button type="button" class="fab-btn" title="جهات الاتصال" onclick="openPhonebookModal()">+</button>
-    <div class="modal-overlay" id="phonebookModal" style="z-index:1700">
-      <div class="modal-box" style="max-width:380px;text-align:right">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-          <span style="font-weight:bold;font-size:16px">📱 جهات الاتصال</span>
-          <button type="button" onclick="document.getElementById('phonebookModal').style.display='none'" style="background:transparent;border:none;font-size:18px;cursor:pointer">✖</button>
-        </div>
-        <button type="button" onclick="syncMobileContacts()" style="background:#25d366;color:#fff;border:none;padding:10px;border-radius:10px;width:100%;font-weight:bold;margin-bottom:10px;cursor:pointer">🔄 جلب الأرقام المسجلة من الموبايل</button>
-        <div style="display:flex;gap:6px;margin-bottom:10px">
-          <input type="tel" class="msg-input" id="modalPhoneInput" placeholder="أو اكتب رقم الموبايل هنا..." style="border:1px solid #ddd" onkeydown="if(event.key==='Enter')addFromModal()">
-          <button type="button" class="send-btn" onclick="addFromModal()">+ إضافة</button>
-        </div>
-        <div id="modalContactsList" style="max-height:45vh;overflow-y:auto;border-top:1px solid #eee;padding-top:8px"></div>
+      <button type="button" class="h-btn dots-btn" onclick="toggleMainDots(event)">⋮</button>
+      <div class="dropdown-menu" id="mainDropdownMenu">
+        <button type="button" class="menu-item" onclick="openSettings()">⚙️ الإعدادات (الملف الشخصي)</button>
+        <button type="button" class="menu-item" style="color:#d9534f;font-weight:bold" onclick="doLogout()">🚪 تسجيل الخروج</button>
       </div>
     </div>
-
   </div>
+
+  <input type="hidden" id="newContactInput">
   <div class="contacts-list" id="contactsList"></div>
+
+  <button type="button" class="fab-btn" title="جهات الاتصال" onclick="openPhonebookModal()">+</button>
+
+  <!-- نافذة جهات الاتصال -->
+  <div class="modal-overlay" id="phonebookModal" style="z-index:1700">
+    <div class="modal-box" style="max-width:380px;text-align:right">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <span style="font-weight:bold;font-size:16px">📱 جهات الاتصال</span>
+        <button type="button" onclick="document.getElementById('phonebookModal').style.display='none'" style="background:transparent;border:none;font-size:18px;cursor:pointer">✖</button>
+      </div>
+      <button type="button" onclick="syncMobileContacts()" style="background:#25d366;color:#fff;border:none;padding:10px;border-radius:10px;width:100%;font-weight:bold;margin-bottom:10px;cursor:pointer">🔄 جلب الأرقام المسجلة من الموبايل</button>
+      <div style="display:flex;gap:6px;margin-bottom:10px">
+        <input type="tel" class="msg-input" id="modalPhoneInput" placeholder="أو اكتب رقم الموبايل هنا..." style="border:1px solid #ddd" onkeydown="if(event.key==='Enter')addFromModal()">
+        <button type="button" class="send-btn" onclick="addFromModal()">+ إضافة</button>
+      </div>
+      <div id="modalContactsList" style="max-height:45vh;overflow-y:auto;border-top:1px solid #eee;padding-top:8px"></div>
+    </div>
+  </div>
+
+  <!-- شاشة الإعدادات والملف الشخصي -->
+  <div class="modal-overlay" id="settingsModal" style="z-index:1800">
+    <div class="modal-box" style="max-width:360px;text-align:center">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:15px">
+        <span style="font-weight:bold;font-size:17px">⚙️ الإعدادات والملف الشخصي</span>
+        <button type="button" onclick="document.getElementById('settingsModal').style.display='none'" style="background:transparent;border:none;font-size:18px;cursor:pointer">✖</button>
+      </div>
+      <input type="file" id="avatarInput" accept="image/*" style="display:none" onchange="changeMyAvatar(event)">
+      <div class="avatar" id="myAvatar" style="width:85px;height:85px;font-size:32px;margin:0 auto 8px" onclick="document.getElementById('avatarInput').click()">H</div>
+      <div onclick="document.getElementById('avatarInput').click()" style="color:#075e54;font-size:13px;font-weight:bold;cursor:pointer;margin-bottom:15px">📷 اضغط لتغيير الصورة الشخصية</div>
+      <div style="text-align:right;font-size:12px;color:#666;margin-bottom:4px">الاسم المعروض:</div>
+      <input type="text" class="login-input" id="editNameInput" placeholder="اسمك..." style="margin-bottom:12px">
+      <div style="text-align:right;font-size:12px;color:#666;margin-bottom:4px">رقم الموبايل المسجل:</div>
+      <input type="text" class="login-input" id="editPhoneDisplay" disabled style="background:#f5f5f5;color:#777;margin-bottom:15px">
+      <button type="button" class="login-btn" onclick="saveProfileSettings()">💾 حفظ التعديلات</button>
+    </div>
+  </div>
 </div>
+
 
 <div class="header">
   <div class="user-info">
@@ -782,7 +798,39 @@ async function toggleVoice() {
 }
 
 function toggleDots(e) { e.stopPropagation(); const m = document.getElementById("dropdownMenu"); m.style.display = m.style.display === "flex" ? "none" : "flex"; }
-document.onclick = () => document.getElementById("dropdownMenu").style.display = "none";
+document.onclick = () => {
+  const m1 = document.getElementById("dropdownMenu");
+  const m2 = document.getElementById("mainDropdownMenu");
+  if (m1) m1.style.display = "none";
+  if (m2) m2.style.display = "none";
+};
+
+function toggleMainDots(e) {
+  e.stopPropagation();
+  const m = document.getElementById("mainDropdownMenu");
+  m.style.display = m.style.display === "flex" ? "none" : "flex";
+}
+
+function openSettings() {
+  document.getElementById("settingsModal").style.display = "flex";
+  setAvatarEl(document.getElementById("myAvatar"), localStorage.getItem("h_user") || user, myAvatar);
+  document.getElementById("editNameInput").value = localStorage.getItem("h_user") || "";
+  document.getElementById("editPhoneDisplay").value = myPhone || user;
+}
+
+async function saveProfileSettings() {
+  const newName = document.getElementById("editNameInput").value.trim();
+  if (!newName) { alert("من فضلك اكتب الاسم"); return; }
+  await fetch(`${USERS_URL}?phone=eq.${encodeURIComponent(user)}`, {
+    method: "PATCH", headers: HEADERS, body: JSON.stringify({ name: newName })
+  }).catch(() => {});
+  try { localStorage.setItem("h_user", newName); } catch(e) {}
+  setAvatarEl(document.getElementById("myAvatar"), newName, myAvatar);
+  document.getElementById("settingsModal").style.display = "none";
+  alert("✅ تم حفظ تعديلات الملف الشخصي بنجاح!");
+  loadUsers();
+}
+
 function openSearch() { document.getElementById("searchBar").style.display = "flex"; document.getElementById("searchInput").focus(); }
 function closeSearch() { document.getElementById("searchBar").style.display = "none"; document.getElementById("searchInput").value = ""; draw(); }
 function onSearch() { draw(document.getElementById("searchInput").value); }
