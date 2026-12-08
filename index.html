@@ -6,7 +6,9 @@
 <title>Hossam IT Private Chat</title>
 <style>
 *{box-sizing:border-box}
-html,body{margin:0;padding:0;height:100%;height:100dvh;overflow:hidden;font-family:Tahoma,Arial,sans-serif;background:#ece5dd;display:flex;flex-direction:column}
+html,body{margin:0!important;padding:0!important;top:0!important;height:100dvh;overflow:hidden;font-family:Tahoma,Arial,sans-serif;background:#ece5dd;display:flex;flex-direction:column}
+.ticks{font-size:11px;font-weight:bold;margin-inline-start:4px}.ticks.delivered{color:#4caf50}.ticks.read{color:#0095f6}
+
 .input-area{background:#f0f0f0;padding:10px;display:flex;align-items:center;gap:6px;flex-shrink:0;position:sticky;bottom:0;z-index:100;width:100%}
 .login-screen{position:fixed;inset:0;background:#075e54;display:flex;align-items:center;justify-content:center;z-index:2000;padding:20px;direction:rtl}
 .login-card{background:#fff;padding:24px 20px;border-radius:16px;width:100%;max-width:360px;text-align:center}
@@ -779,12 +781,13 @@ function setTypingStatus(target) {
   }).catch(() => {});
 }
 
-function onTyping() {
-  if (!partner) return;
-  setTypingStatus(partner);
-  if (typingTimeout) clearTimeout(typingTimeout);
-  typingTimeout = setTimeout(() => setTypingStatus(""), 2500);
+function setTypingStatus(target) {
+  if (!user) return;
+  fetch(`${USERS_URL}?phone=eq.${encodeURIComponent(normPhone(user))}`, {
+    method: "PATCH", headers: HEADERS, body: JSON.stringify({ typing_to: normPhone(target) })
+  }).catch(() => {});
 }
+
 
 async function load() {
   if (!user || !currentRoom) return;
@@ -818,20 +821,29 @@ async function load() {
       }
     }
 
-    const pr = await fetch(`${USERS_URL}?name=eq.${encodeURIComponent(partner)}&select=typing_to,avatar`, { headers: HEADERS, cache: "no-store" });
+        // تعليم رسائل الطرف الآخر كمقروءة (علامتي صح زرقاء)
+    const unreadFromOther = d.filter(m => normPhone(m.u) !== normPhone(user) && !m.seen);
+    if (unreadFromOther.length > 0 && !document.hidden) {
+      fetch(`${SB_URL}?room=eq.${encodeURIComponent(currentRoom)}&u=neq.${encodeURIComponent(user)}&seen=eq.false`, {
+        method: "PATCH", headers: HEADERS, body: JSON.stringify({ seen: true })
+      }).catch(() => {});
+    }
+
+    const pr = await fetch(`${USERS_URL}?phone=eq.${encodeURIComponent(normPhone(partner))}&select=typing_to,avatar`, { headers: HEADERS, cache: "no-store" });
     if (pr.ok) {
       const pd = await pr.json();
       if (pd.length > 0) {
-        const isTypingToMe = (pd[0].typing_to || "").toLowerCase() === user.toLowerCase();
+        const isTypingToMe = normPhone(pd[0].typing_to) === normPhone(user);
         document.getElementById("chatStatus").innerHTML = isTypingToMe
-          ? '<span class="typing-txt">✍️ جاري الكتابة...</span>'
-          : '🔒 محادثة خاصة مشفرة';
+          ? `<span class="typing-txt">${isEn() ? '✍️ Typing...' : '✍️ جاري الكتابة...'}</span>`
+          : (isEn() ? '🔒 End-to-end encrypted chat' : '🔒 محادثة خاصة مشفرة');
         if (pd[0].avatar && pd[0].avatar !== partnerAvatar) {
           partnerAvatar = pd[0].avatar;
           setAvatarEl(document.getElementById("chatAvatar"), partner, partnerAvatar);
         }
       }
     }
+
   } catch(e) {}
 }
 
@@ -866,7 +878,9 @@ function draw(q = "") {
     }
     const tm = document.createElement("span");
     tm.className = "msg-time";
-    tm.innerText = m.tm || "";
+        const tickHtml = me ? `<span class="ticks ${m.seen ? 'read' : 'delivered'}">✓✓</span>` : "";
+    tm.innerHTML = `${m.tm || ""} ${tickHtml}`;
+
     d.appendChild(tm);
     box.appendChild(d);
   });
