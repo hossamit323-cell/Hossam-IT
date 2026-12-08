@@ -417,10 +417,18 @@ async function phoneLogin(autoPartner = "") {
       });
       myAvatar = data[0].avatar || "";
     } else {
-      await fetch(USERS_URL, {
-        method: "POST", headers: HEADERS, body: JSON.stringify({ name: displayName, phone: ph })
+           const upsertRes = await fetch(`${USERS_URL}?on_conflict=phone`, {
+        method: "POST",
+        headers: { ...HEADERS, "Prefer": "resolution=merge-duplicates,return=representation" },
+        body: JSON.stringify({ name: displayName, phone: ph })
       });
+      if (!upsertRes.ok) {
+        await fetch(`${USERS_URL}?phone=eq.${encodeURIComponent(ph)}`, {
+          method: "PATCH", headers: HEADERS, body: JSON.stringify({ name: displayName })
+        });
+      }
       myAvatar = "";
+
     }
 
     user = ph;
