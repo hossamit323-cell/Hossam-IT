@@ -7,19 +7,22 @@
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;padding:0;height:100%;overflow:hidden;font-family:Tahoma,Arial,sans-serif;background:#ece5dd;display:flex;flex-direction:column}
-.login-screen{position:fixed;inset:0;background:#075e54;display:flex;align-items:center;justify-content:center;z-index:2000;padding:20px;direction:ltr}
-.login-card{background:#fff;padding:28px 22px;border-radius:16px;width:100%;max-width:350px;text-align:center}
-.login-title{font-size:20px;font-weight:bold;color:#075e54;margin:0 0 8px}
-.login-sub{font-size:13px;color:#666;margin:0 0 18px}
-.login-input{width:100%;padding:12px;border:2px solid #ddd;border-radius:10px;font-size:15px;margin-bottom:12px;direction:ltr}
-.login-btn{width:100%;padding:12px;background:#075e54;color:#fff;border:none;border-radius:10px;font-size:16px;font-weight:bold;cursor:pointer}
+.login-screen{position:fixed;inset:0;background:#075e54;display:flex;align-items:center;justify-content:center;z-index:2000;padding:20px;direction:rtl}
+.login-card{background:#fff;padding:24px 20px;border-radius:16px;width:100%;max-width:360px;text-align:center}
+.login-title{font-size:20px;font-weight:bold;color:#075e54;margin:0 0 6px}
+.login-sub{font-size:13px;color:#666;margin:0 0 15px}
+.login-input{width:100%;padding:11px;border:2px solid #ddd;border-radius:10px;font-size:15px;margin-bottom:10px;text-align:center}
+.login-btn{width:100%;padding:12px;background:#075e54;color:#fff;border:none;border-radius:10px;font-size:15px;font-weight:bold;cursor:pointer;margin-top:4px}
+.wa-btn{background:#25d366}
 .contacts-screen{position:fixed;inset:0;background:#fff;z-index:1500;display:none;flex-direction:column}
 .contacts-list{flex:1;overflow-y:auto;padding:10px}
 .contact-item{display:flex;align-items:center;gap:12px;padding:12px;border-bottom:1px solid #eee;cursor:pointer;border-radius:10px}
 .contact-item:hover{background:#f5f5f5}
 .req-card{background:#fff8e1;border:1px solid #ffe082;padding:12px;border-radius:10px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:8px}
 .unread-badge{background:#25d366;color:#fff;font-size:12px;font-weight:bold;min-width:24px;height:24px;border-radius:12px;display:flex;align-items:center;justify-content:center;padding:0 6px}
-.add-contact-box{padding:10px;background:#f0f0f0;display:flex;gap:8px}
+.add-contact-box{padding:10px;background:#f0f0f0;display:flex;flex-direction:column;gap:8px}
+.add-row{display:flex;gap:8px}
+.sync-btn{background:#128c7e;color:#fff;border:none;padding:9px;border-radius:10px;font-weight:bold;font-size:13px;cursor:pointer;width:100%}
 .header{background:#075e54;color:#fff;padding:12px 15px;font-size:17px;font-weight:bold;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;position:relative}
 .user-info{display:flex;align-items:center;gap:10px}
 .back-btn{background:transparent;border:none;color:#fff;font-size:20px;cursor:pointer;padding:0 5px}
@@ -72,10 +75,15 @@ body.dark .menu-item{color:#e9edef;border-bottom-color:#2f3e46}
 <div class="login-screen" id="loginScreen">
   <div class="login-card">
     <h2 class="login-title">Welcome to Hossam IT</h2>
-    <p class="login-sub">سجل الدخول باسمك ورقمك السري</p>
-    <input type="text" class="login-input" id="loginInput" placeholder="Username / الاسم...">
-    <input type="password" class="login-input" id="passInput" placeholder="Password / الرقم السري..." onkeydown="if(event.key==='Enter')doLogin()">
-    <button type="button" class="login-btn" id="loginBtn" onclick="doLogin()">Start Chat</button>
+    <p class="login-sub">أدخل بياناتك لتأكيد رقم الموبايل عبر واتساب</p>
+    <input type="text" class="login-input" id="loginInput" placeholder="الاسم (Username)...">
+    <input type="tel" class="login-input" id="phoneInput" placeholder="رقم الموبايل (مثال: 01012345678)..." maxlength="15">
+    <input type="password" class="login-input" id="passInput" placeholder="الرقم السري (Password)...">
+    <button type="button" class="login-btn wa-btn" id="sendOtpBtn" onclick="sendWhatsAppOTP()">📲 إرسال كود التأكيد عبر واتساب</button>
+    <div id="otpBox" style="display:none;margin-top:12px;border-top:1px solid #eee;padding-top:12px">
+      <input type="number" class="login-input" id="otpInput" placeholder="أدخل كود التأكيد المكون من 6 أرقام..." onkeydown="if(event.key==='Enter')verifyAndLogin()">
+      <button type="button" class="login-btn" id="loginBtn" onclick="verifyAndLogin()">✅ تأكيد ودخول الشات</button>
+    </div>
   </div>
 </div>
 
@@ -95,8 +103,11 @@ body.dark .menu-item{color:#e9edef;border-bottom-color:#2f3e46}
     </div>
   </div>
   <div class="add-contact-box">
-    <input type="text" class="msg-input" id="newContactInput" placeholder="اكتب اسم أو رقم الشخص لإرسال طلب..." onkeydown="if(event.key==='Enter')addManualContact()">
-    <button type="button" class="send-btn" onclick="addManualContact()">+ طلب إضافة</button>
+    <div class="add-row">
+      <input type="text" class="msg-input" id="newContactInput" placeholder="اكتب اسم أو رقم الشخص لإرسال طلب..." onkeydown="if(event.key==='Enter')addManualContact()">
+      <button type="button" class="send-btn" onclick="addManualContact()">+ طلب إضافة</button>
+    </div>
+    <button type="button" class="sync-btn" onclick="syncMobileContacts()">📱 جهات اتصال الموبايل المسجلة في البرنامج</button>
   </div>
   <div class="contacts-list" id="contactsList"></div>
 </div>
@@ -118,40 +129,7 @@ body.dark .menu-item{color:#e9edef;border-bottom-color:#2f3e46}
       <button type="button" class="menu-item" onclick="openSearch()">🔍 البحث في الدردشة</button>
       <button type="button" class="menu-item" onclick="openMedia()">🖼️ عرض الوسائط</button>
       <button type="button" class="menu-item" onclick="askClear()">🧹 مسح المحادثة لدي</button>
-      <button type="button" class="menu-item" style="color:#d9534f;font-weight:bold" onclick="doLogout()">🚪 تسجيل الخروج</button>
-    </div>
-  </div>
-</div>
-<div class="search-bar" id="searchBar">
-  <input type="text" class="search-input" id="searchInput" placeholder="ابحث هنا..." oninput="onSearch()">
-  <button type="button" class="close-search" onclick="closeSearch()">إغلاق</button>
-</div>
-<div class="chat-box" id="chatBox"></div>
-<div class="input-area">
-  <input type="file" id="imgInput" accept="image/*" style="display:none" onchange="onImg(event)">
-  <button type="button" class="icon-btn" onclick="document.getElementById('imgInput').click()">📷</button>
-  <button type="button" class="icon-btn" id="micBtn" onclick="toggleVoice()">🎤</button>
-  <span class="rec-timer" id="recTimer">🔴 0:00 (اضغط 🎤 للإرسال)</span>
-  <input type="text" class="msg-input" id="msgInput" placeholder="اكتب رسالة خاصة هنا..." oninput="onTyping()" onkeydown="if(event.key==='Enter')sendNow()">
-  <button type="button" class="send-btn" id="sendBtn" onclick="sendNow()">إرسال</button>
-</div>
-<div class="modal-overlay" id="confirmModal">
-  <div class="modal-box">
-    <div id="confirmText" style="font-weight:bold;margin-bottom:10px">هل تريد المسح من عندك فقط؟</div>
-    <div class="modal-btns">
-      <button type="button" class="m-btn" style="background:#d9534f" onclick="confirmYes()">نعم، امسح لدي</button>
-      <button type="button" class="m-btn" style="background:#777" onclick="confirmNo()">إلغاء</button>
-    </div>
-  </div>
-</div>
-<div class="modal-overlay" id="mediaModal">
-  <div class="modal-box">
-    <div style="font-weight:bold;margin-bottom:8px">🖼️ الوسائط المشتركة</div>
-    <div class="media-grid" id="mediaGrid"></div>
-    <button type="button" class="m-btn" style="background:#075e54;width:100%" onclick="document.getElementById('mediaModal').style.display='none'">إغلاق</button>
-  </div>
-</div>
-<script>
+      <script>
 const ADMIN_USER = "hossam";
 const BASE = "https://xbcfoaaphvmqjohhineh" + ".supabase.co/rest/v1";
 const SB_URL = BASE + "/messages";
@@ -164,13 +142,14 @@ const HEADERS = {
   "Content-Type": "application/json"
 };
 
-let user = "", myAvatar = "", partner = "", partnerAvatar = "", currentRoom = "";
-let msgs = [], usersMap = {}, lastStr = "", lastMsgCount = -1, sel = new Set(), act = null;
-let timer = null, usersTimer = null, typingTimeout = null;
+let user = "", myPhone = "", myAvatar = "", partner = "", partnerAvatar = "", currentRoom = "";
+let msgs = [], usersMap = {}, phoneMap = {}, lastStr = "", lastMsgCount = -1, sel = new Set(), act = null;
+let timer = null, usersTimer = null, typingTimeout = null, generatedOTP = "";
 
 function isAdmin() { return user.trim().toLowerCase() === ADMIN_USER.toLowerCase(); }
 function getRoomId(u1, u2) { return [u1.trim().toLowerCase(), u2.trim().toLowerCase()].sort().join("__"); }
 function setAvatarEl(el, name, imgData) { el.innerHTML = imgData ? `<img src="${imgData}">` : (name || "U")[0].toUpperCase(); }
+function normPhone(p) { return (p || "").replace(/\D/g, "").replace(/^20/, "0").slice(-11); }
 
 function getHiddenIds() {
   try { return new Set(JSON.parse(localStorage.getItem("h_hidden_" + user) || "[]")); } catch(e) { return new Set(); }
@@ -196,13 +175,41 @@ function playBeep() {
   } catch(e) {}
 }
 
-async function doLogin(autoPartner = "") {
+function sendWhatsAppOTP() {
   const v = document.getElementById("loginInput").value.trim();
+  const ph = normPhone(document.getElementById("phoneInput").value.trim());
   const p = document.getElementById("passInput").value.trim();
-  if (!v || !p) { alert("من فضلك اكتب الاسم والرقم السري معاً"); return; }
+
+  if (!v || !ph || ph.length < 10 || !p) {
+    alert("من فضلك اكتب الاسم ورقم الموبايل الصحيح والرقم السري أولاً");
+    return;
+  }
+
+  generatedOTP = String(Math.floor(100000 + Math.random() * 900000));
+  document.getElementById("otpBox").style.display = "block";
+
+  const waNumber = ph.startsWith("0") ? "2" + ph : ph;
+  const msgText = encodeURIComponent(`كود تأكيد دخولك في Hossam IT Chat هو: ${generatedOTP}`);
+  window.open(`https://wa.me{waNumber}?text=${msgText}`, "_blank");
+}
+
+async function verifyAndLogin() {
+  const code = document.getElementById("otpInput").value.trim();
+  if (!generatedOTP || code !== generatedOTP) {
+    alert("❌ كود التأكيد غير صحيح! تأكد من الكود المرسل على واتساب.");
+    return;
+  }
+  await completeLogin();
+}
+
+async function completeLogin(autoPartner = "") {
+  const v = document.getElementById("loginInput").value.trim();
+  const ph = normPhone(document.getElementById("phoneInput").value.trim());
+  const p = document.getElementById("passInput").value.trim();
+  if (!v || !p) return;
 
   const btn = document.getElementById("loginBtn");
-  btn.innerText = "جاري التحقق..."; btn.disabled = true;
+  btn.innerText = "جاري الدخول..."; btn.disabled = true;
 
   try {
     const r = await fetch(`${USERS_URL}?name=eq.${encodeURIComponent(v)}&select=*`, { headers: HEADERS, cache: "no-store" });
@@ -211,23 +218,27 @@ async function doLogin(autoPartner = "") {
     if (data.length > 0) {
       if (data[0].password && data[0].password !== p) {
         alert("❌ الرقم السري غير صحيح لهذا الاسم!");
-        btn.innerText = "Start Chat"; btn.disabled = false; return;
+        btn.innerText = "✅ تأكيد ودخول الشات"; btn.disabled = false; return;
       }
-      if (!data[0].password) {
-        await fetch(`${USERS_URL}?name=eq.${encodeURIComponent(v)}`, {
-          method: "PATCH", headers: HEADERS, body: JSON.stringify({ password: p })
-        });
-      }
+      await fetch(`${USERS_URL}?name=eq.${encodeURIComponent(v)}`, {
+        method: "PATCH", headers: HEADERS, body: JSON.stringify({ password: p, phone: ph || data[0].phone || "" })
+      });
       myAvatar = data[0].avatar || "";
     } else {
       await fetch(USERS_URL, {
-        method: "POST", headers: HEADERS, body: JSON.stringify({ name: v, password: p })
+        method: "POST", headers: HEADERS, body: JSON.stringify({ name: v, password: p, phone: ph })
       });
       myAvatar = "";
     }
 
     user = v;
-    try { localStorage.setItem("h_user", user); localStorage.setItem("h_pass", p); } catch(e) {}
+    myPhone = ph;
+    try {
+      localStorage.setItem("h_user", user);
+      localStorage.setItem("h_pass", p);
+      localStorage.setItem("h_phone", myPhone);
+    } catch(e) {}
+
     document.getElementById("loginScreen").style.display = "none";
     setAvatarEl(document.getElementById("myAvatar"), user, myAvatar);
     document.getElementById("myTitle").innerText = (isAdmin() ? "👑 " : "") + "مرحباً " + user;
@@ -238,7 +249,7 @@ async function doLogin(autoPartner = "") {
       showContacts();
     }
   } catch(e) { alert("خطأ في الاتصال، حاول مرة أخرى"); }
-  btn.innerText = "Start Chat"; btn.disabled = false;
+  btn.innerText = "✅ تأكيد ودخول الشات"; btn.disabled = false;
 }
 
 function changeMyAvatar(e) {
@@ -285,8 +296,14 @@ async function loadUsers() {
     const r = await fetch(`${USERS_URL}?select=*`, { headers: HEADERS, cache: "no-store" });
     if (r.ok) {
       const data = await r.json();
-      usersMap = {};
-      data.forEach(x => { if (x.name) { usersMap[x.name.toLowerCase()] = x; dbList.push(x.name); } });
+      usersMap = {}; phoneMap = {};
+      data.forEach(x => {
+        if (x.name) {
+          usersMap[x.name.toLowerCase()] = x;
+          dbList.push(x.name);
+          if (x.phone) phoneMap[normPhone(x.phone)] = x.name;
+        }
+      });
     }
 
     const rr = await fetch(`${REQ_URL}?select=*`, { headers: HEADERS, cache: "no-store" });
@@ -339,7 +356,7 @@ async function loadUsers() {
   if (allNames.length === 0 && incomingReqs.length === 0) {
     box.innerHTML = isAdmin()
       ? "<p style='text-align:center;color:#777;margin-top:30px'>لا يوجد مستخدمون مسجلون بعد.</p>"
-      : "<p style='text-align:center;color:#777;margin-top:30px'>اكتب اسم أو رقم الشخص في الخانة بالأعلى واضغط <b>+ طلب إضافة</b>.</p>";
+      : "<p style='text-align:center;color:#777;margin-top:30px'>اضغط على زر <b>📱 جهات اتصال الموبايل</b> بالأعلى لإظهار أصدقائك المسجلين، أو اكتب رقم/اسم الشخص لإرسال طلب.</p>";
     return;
   }
 
@@ -359,75 +376,7 @@ async function loadUsers() {
 
     const info = document.createElement("div");
     info.style.flex = "1";
-    info.innerHTML = `<div style="font-weight:bold;font-size:16px">${name}</div><div style="font-size:12px;color:#075e54">${unreadCount > 0 ? '💬 لديك رسائل جديدة!' : '🔒 اضغط لفتح المحادثة الخاصة'}</div>`;
-
-    item.appendChild(av);
-    item.appendChild(info);
-
-    if (unreadCount > 0) {
-      const badge = document.createElement("div");
-      badge.className = "unread-badge";
-      badge.innerText = unreadCount;
-      item.appendChild(badge);
-    }
-
-    const delBtn = document.createElement("button");
-    delBtn.type = "button";
-    delBtn.innerText = "🗑️ حذف";
-    delBtn.style.cssText = "background:#d9534f;color:#fff;border:none;padding:6px 10px;border-radius:8px;font-size:13px;cursor:pointer";
-    delBtn.onclick = (e) => deleteContact(e, name);
-    item.appendChild(delBtn);
-
-    box.appendChild(item);
-  });
-}
-
-async function respondReq(reqId, status, senderName) {
-  await fetch(`${REQ_URL}?id=eq.${reqId}`, {
-    method: "PATCH", headers: HEADERS, body: JSON.stringify({ status: status })
-  }).catch(() => {});
-  if (status === "accepted") {
-    try {
-      const key = "h_contacts_" + user;
-      const saved = JSON.parse(localStorage.getItem(key) || "[]");
-      if (!saved.includes(senderName)) { saved.unshift(senderName); localStorage.setItem(key, JSON.stringify(saved)); }
-    } catch(e) {}
-  }
-  loadUsers();
-}
-
-async function deleteContact(e, targetName) {
-  e.stopPropagation();
-  if (!confirm(`هل تريد حذف (${targetName}) من القائمة؟`)) return;
-  try {
-    const key = "h_contacts_" + user;
-    const saved = JSON.parse(localStorage.getItem(key) || "[]").filter(n => n.toLowerCase() !== targetName.toLowerCase());
-    localStorage.setItem(key, JSON.stringify(saved));
-  } catch(err) {}
-  if (isAdmin()) {
-    await fetch(`${USERS_URL}?name=eq.${encodeURIComponent(targetName)}`, { method: "DELETE", headers: HEADERS }).catch(() => {});
-  }
-  loadUsers();
-}
-
-async function addManualContact() {
-  const inp = document.getElementById("newContactInput");
-  const name = inp.value.trim();
-  if (!name || name.toLowerCase() === user.toLowerCase()) return;
-  inp.value = "";
-
-  await fetch(REQ_URL, {
-    method: "POST", headers: HEADERS, body: JSON.stringify({ sender: user, receiver: name, status: "pending" })
-  }).catch(() => {});
-
-  try {
-    const key = "h_contacts_" + user;
-    const saved = JSON.parse(localStorage.getItem(key) || "[]");
-    if (!saved.includes(name)) { saved.unshift(name); localStorage.setItem(key, JSON.stringify(saved)); }
-  } catch(e) {}
-  alert(`✅ تم إرسال طلب الإضافة إلى (${name})!`);
-  loadUsers();
-}
+    <script>
 function openPrivateChat(targetName) {
   partner = targetName;
   currentRoom = getRoomId(user, partner);
@@ -452,10 +401,11 @@ function openPrivateChat(targetName) {
 
 function doLogout() {
   setTypingStatus("");
-  user = ""; myAvatar = ""; partner = ""; currentRoom = "";
+  user = ""; myPhone = ""; myAvatar = ""; partner = ""; currentRoom = "";
   try {
     localStorage.removeItem("h_user");
     localStorage.removeItem("h_pass");
+    localStorage.removeItem("h_phone");
     localStorage.removeItem("h_partner");
   } catch(e) {}
   if (timer) clearInterval(timer);
@@ -676,11 +626,13 @@ function openMedia() {
 try {
   const savedU = localStorage.getItem("h_user");
   const savedP = localStorage.getItem("h_pass");
+  const savedPh = localStorage.getItem("h_phone") || "";
   const savedPartner = localStorage.getItem("h_partner") || "";
   if (savedU && savedP) {
     document.getElementById("loginInput").value = savedU;
     document.getElementById("passInput").value = savedP;
-    doLogin(savedPartner);
+    document.getElementById("phoneInput").value = savedPh;
+    completeLogin(savedPartner);
   }
 } catch(e) {}
 </script>
