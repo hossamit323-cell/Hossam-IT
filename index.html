@@ -859,7 +859,9 @@ function openPrivateChat(targetName) {
   
   const pObj = usersMap[partner.toLowerCase()] || {};
   setAvatarEl(document.getElementById("chatAvatar"), partner, pObj.avatar);
-  document.getElementById("chatTitle").innerText = partner;
+    const pObj2 = usersMap[normPhone(partner)] || {};
+  document.getElementById("chatTitle").innerText = (pObj2.name && pObj2.name !== partner) ? pObj2.name : partner;
+
   document.getElementById("chatStatus").innerHTML = "🔒 محادثة خاصة مشفرة";
   
   load();
