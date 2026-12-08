@@ -106,17 +106,15 @@ body.dark .menu-item{color:#e9edef;border-bottom-color:#2f3e46}
     <div class="user-info">
       <div style="font-size:20px;font-weight:bold;letter-spacing:0.5px">WelcomChat</div>
     </div>
-    <div class="header-actions">
-      <button type="button" class="h-btn theme-btn" onclick="toggleDark()">🌙</button>
+       <div class="header-actions">
       <button type="button" class="h-btn dots-btn" onclick="toggleMainDots(event)">⋮</button>
-                 <div class="dropdown-menu" id="mainDropdownMenu">
+      <div class="dropdown-menu" id="mainDropdownMenu">
         <button type="button" class="menu-item" id="menuSettingsBtn" onclick="openSettings()">⚙️ الإعدادات (الملف الشخصي)</button>
+        <button type="button" class="menu-item" id="menuThemeBtn" onclick="toggleDark();document.getElementById('mainDropdownMenu').style.display='none'">🌙 الوضع الداكن</button>
         <button type="button" class="menu-item" id="menuLangBtn" onclick="openLangModal()">🌐 اللغة / Language</button>
         <button type="button" class="menu-item" id="menuLogoutBtn" style="color:#d9534f;font-weight:bold" onclick="doLogout()">🚪 تسجيل الخروج</button>
       </div>
-
     </div>
-  </div>
 
   <input type="hidden" id="newContactInput">
   <div class="contacts-list" id="contactsList"></div>
@@ -179,17 +177,19 @@ body.dark .menu-item{color:#e9edef;border-bottom-color:#2f3e46}
       <div class="status" id="chatStatus">🔒 محادثة خاصة مشفرة</div>
     </div>
   </div>
-  <div class="header-actions">
-    <button type="button" class="h-btn del-sel-btn" id="delSelBtn" onclick="askDel()">🗑️ حذف</button>
-    <button type="button" class="h-btn theme-btn" id="themeBtn" onclick="toggleDark()">🌙</button>
-        <div class="dropdown-menu" id="dropdownMenu">
-              <div class="dropdown-menu" id="dropdownMenu">
+   <div class="header-actions">
+    <button type="button" class="h-btn dots-btn" onclick="toggleDots(event)">⋮</button>
+    <div class="dropdown-menu" id="dropdownMenu">
       <button type="button" class="menu-item" id="chatProfileBtn" onclick="openPartnerProfile()">👤 عرض الملف الشخصي</button>
-      <button type="button" class="menu-item" id="chatSearchBtn" onclick="openSearch()">🔍 البحث في الدردشة</button>
       <button type="button" class="menu-item" id="chatMediaBtn" onclick="openMedia()">🖼️ عرض الوسائط المشتركة</button>
+      <button type="button" class="menu-item" id="chatCopyBtn" onclick="copyLastOrSelectedMsg()">📋 نسخ</button>
+      <button type="button" class="menu-item" id="chatPasteBtn" onclick="pasteToInput()">📥 لصق</button>
+      <button type="button" class="menu-item" id="chatSearchBtn" onclick="openSearch()">🔍 البحث في الدردشة</button>
       <button type="button" class="menu-item" id="chatClearBtn" onclick="askClear()">🧹 مسح المحادثة لدي</button>
-      <button type="button" class="menu-item" id="chatLogoutBtn" style="color:#d9534f;font-weight:bold" onclick="doLogout()">🚪 تسجيل الخروج</button>
     </div>
+  </div>
+</div>
+
 
       <button type="button" class="menu-item" id="chatSearchBtn" onclick="openSearch()">🔍 البحث في الدردشة</button>
       <button type="button" class="menu-item" id="chatMediaBtn" onclick="openMedia()">🖼️ عرض الوسائط</button>
@@ -1275,6 +1275,68 @@ setAppLang = function(lang) {
   const en = lang === "en";
   const el = document.getElementById("chatProfileBtn");
   if (el) el.innerText = en ? "👤 Contact Info" : "👤 عرض الملف الشخصي";
+};
+setAppLang(localStorage.getItem("h_lang") || "ar");
+async function copyLastOrSelectedMsg() {
+  document.getElementById("dropdownMenu").style.display = "none";
+  let txtToCopy = selectedMsgText;
+  if (!txtToCopy) {
+    const msgs = Array.from(document.querySelectorAll("#chatBox .msg"));
+    for (let i = msgs.length - 1; i >= 0; i--) {
+      const clone = msgs[i].cloneNode(true);
+      const tm = clone.querySelector(".time");
+      if (tm) tm.remove();
+      const t = clone.innerText.trim();
+      if (t) { txtToCopy = t; break; }
+    }
+  }
+  if (!txtToCopy) {
+    alert(isEn() ? "No text message to copy!" : "لا توجد رسالة نصية لنسخها!");
+    return;
+  }
+  selectedMsgText = txtToCopy;
+  await copySelectedMsg();
+}
+
+async function pasteToInput() {
+  document.getElementById("dropdownMenu").style.display = "none";
+  const inp = document.getElementById("msgInput");
+  try {
+    const clipTxt = await navigator.clipboard.readText();
+    if (clipTxt) {
+      inp.value += clipTxt;
+      inp.focus();
+      return;
+    }
+  } catch(e) {}
+  if (selectedMsgText) {
+    inp.value += selectedMsgText;
+    inp.focus();
+  } else {
+    alert(isEn() ? "Clipboard is empty or blocked by browser" : "الحافظة فارغة أو المتصفح يمنع اللصق التلقائي");
+  }
+}
+
+// تحديث ترجمة أزرار قائمة المحادثة عند تغيير اللغة
+const prevSetLang = setAppLang;
+setAppLang = function(lang) {
+  prevSetLang(lang);
+  const en = lang === "en";
+  const setT = (id, t) => { const el = document.getElementById(id); if (el) el.innerText = t; };
+  setT("chatProfileBtn", en ? "👤 Contact Info" : "👤 عرض الملف الشخصي");
+  setT("chatMediaBtn", en ? "🖼️ Shared Media" : "🖼️ عرض الوسائط المشتركة");
+  setT("chatCopyBtn", en ? "📋 Copy" : "📋 نسخ");
+  setT("chatPasteBtn", en ? "📥 Paste" : "📥 لصق");
+  setT("chatSearchBtn", en ? "🔍 Search Chat" : "🔍 البحث في الدردشة");
+  setT("chatClearBtn", en ? "🧹 Clear Chat for Me" : "🧹 مسح المحادثة لدي");
+};
+setAppLang(localStorage.getItem("h_lang") || "ar");
+const prevSetLang2 = setAppLang;
+setAppLang = function(lang) {
+  prevSetLang2(lang);
+  const en = lang === "en";
+  const thBtn = document.getElementById("menuThemeBtn");
+  if (thBtn) thBtn.innerText = en ? "🌙 Dark Mode" : "🌙 الوضع الداكن";
 };
 setAppLang(localStorage.getItem("h_lang") || "ar");
 
