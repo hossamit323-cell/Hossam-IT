@@ -119,13 +119,12 @@ body.dark #contactsScreen { background: #0b141a !important; }
 </div>
 
 
-<div class="contacts-screen" id="contactsScreen" style="position:fixed;inset:0;width:100vw;height:100dvh;background:#fff;z-index:1500;flex-direction:column">
-
+<div class="contacts-screen" id="contactsScreen">
   <div class="header">
     <div class="user-info">
       <div style="font-size:20px;font-weight:bold;letter-spacing:0.5px">WelcomChat</div>
     </div>
-       <div class="header-actions">
+    <div class="header-actions">
       <button type="button" class="h-btn dots-btn" onclick="toggleMainDots(event)">⋮</button>
       <div class="dropdown-menu" id="mainDropdownMenu">
         <button type="button" class="menu-item" id="menuSettingsBtn" onclick="openSettings()">⚙️ الإعدادات (الملف الشخصي)</button>
@@ -134,11 +133,11 @@ body.dark #contactsScreen { background: #0b141a !important; }
         <button type="button" class="menu-item" id="menuLogoutBtn" style="color:#d9534f;font-weight:bold" onclick="doLogout()">🚪 تسجيل الخروج</button>
       </div>
     </div>
-
-  <input type="hidden" id="newContactInput">
+  </div>
+  <div id="newContactInput"></div>
   <div class="contacts-list" id="contactsList"></div>
-
-  <button type="button" class="fab-btn" title="جهات الاتصال" onclick="openPhonebookModal()">+</button>
+  <button type="button" class="fab-btn" onclick="openPhonebookModal()">+</button>
+</div>
 
   <!-- نافذة جهات الاتصال -->
   <div class="modal-overlay" id="phonebookModal" style="z-index:1700">
