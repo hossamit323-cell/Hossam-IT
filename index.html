@@ -99,10 +99,12 @@ body.dark .menu-item{color:#e9edef;border-bottom-color:#2f3e46}
     <div class="header-actions">
       <button type="button" class="h-btn theme-btn" onclick="toggleDark()">🌙</button>
       <button type="button" class="h-btn dots-btn" onclick="toggleMainDots(event)">⋮</button>
-      <div class="dropdown-menu" id="mainDropdownMenu">
-        <button type="button" class="menu-item" onclick="openSettings()">⚙️ الإعدادات (الملف الشخصي)</button>
-        <button type="button" class="menu-item" style="color:#d9534f;font-weight:bold" onclick="doLogout()">🚪 تسجيل الخروج</button>
+            <div class="dropdown-menu" id="mainDropdownMenu">
+        <button type="button" class="menu-item" id="menuSettingsBtn" onclick="openSettings()">⚙️ الإعدادات (الملف الشخصي)</button>
+        <button type="button" class="menu-item" id="menuLangBtn" onclick="openLangModal()">🌐 اللغة / Language</button>
+        <button type="button" class="menu-item" id="menuLogoutBtn" style="color:#d9534f;font-weight:bold" onclick="doLogout()">🚪 تسجيل الخروج</button>
       </div>
+
     </div>
   </div>
 
@@ -145,6 +147,15 @@ body.dark .menu-item{color:#e9edef;border-bottom-color:#2f3e46}
     </div>
   </div>
 </div>
+  <!-- نافذة اختيار اللغة -->
+  <div class="modal-overlay" id="langModal" style="z-index:1850">
+    <div class="modal-box" style="max-width:320px;text-align:center">
+      <div style="font-weight:bold;font-size:17px;margin-bottom:14px">🌐 اختر اللغة / Choose Language</div>
+      <button type="button" class="login-btn" onclick="setAppLang('ar')" style="margin-bottom:10px;background:#075e54">🇪🇬 العربية</button>
+      <button type="button" class="login-btn" onclick="setAppLang('en')" style="background:#128c7e">🇺🇸 English</button>
+      <button type="button" class="m-btn" onclick="document.getElementById('langModal').style.display='none'" style="background:#777;width:100%;margin-top:12px">إلغاء / Cancel</button>
+    </div>
+  </div>
 
 
 <div class="header">
@@ -867,6 +878,36 @@ try {
     document.getElementById("loginInput").value = savedName;
     phoneLogin(savedPartner);
   }
+} catch(e) {}
+function openLangModal() {
+  document.getElementById("mainDropdownMenu").style.display = "none";
+  document.getElementById("langModal").style.display = "flex";
+}
+
+function setAppLang(lang) {
+  try { localStorage.setItem("h_lang", lang); } catch(e) {}
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === "en" ? "ltr" : "rtl";
+
+  const isEn = lang === "en";
+  const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.innerText = txt; };
+  const setPlh = (id, txt) => { const el = document.getElementById(id); if (el) el.placeholder = txt; };
+
+  setTxt("menuSettingsBtn", isEn ? "⚙️ Settings (Profile)" : "⚙️ الإعدادات (الملف الشخصي)");
+  setTxt("menuLangBtn", isEn ? "🌐 Language / اللغة" : "🌐 اللغة / Language");
+  setTxt("menuLogoutBtn", isEn ? "🚪 Logout" : "🚪 تسجيل الخروج");
+  setPlh("msgInput", isEn ? "Type a private message..." : "اكتب رسالة خاصة هنا...");
+  setTxt("sendBtn", isEn ? "Send" : "إرسال");
+  setPlh("searchInput", isEn ? "Search messages..." : "ابحث هنا...");
+  setPlh("modalPhoneInput", isEn ? "Or enter phone number..." : "أو اكتب رقم الموبايل هنا...");
+
+  const modal = document.getElementById("langModal");
+  if (modal) modal.style.display = "none";
+}
+
+try {
+  const savedLang = localStorage.getItem("h_lang") || "ar";
+  setAppLang(savedLang);
 } catch(e) {}
 
 </script>
