@@ -598,31 +598,6 @@ async function openPhonebookModal() {
   });
 }
 
-   catch(e) {}
-
-  if (isAdmin()) saved = Array.from(new Set([...saved, ...Object.keys(usersMap)])).filter(n => n.toLowerCase() !== user.toLowerCase());
-
-  listEl.innerHTML = "";
-  if (saved.length === 0) {
-    listEl.innerHTML = `<p style='text-align:center;color:#777;font-size:13px'>${isEn() ? "No saved contacts yet.<br>Tap the green button above or enter a phone number." : "لا توجد جهات اتصال محفوظة بعد.<br>اضغط الزر الأخضر بالأعلى أو اكتب رقم الموبايل."}</p>`;
-    return;
-  }
-
-  saved.forEach(ph => {
-    const uObj = usersMap[ph.toLowerCase()] || {};
-    const displayName = uObj.name && uObj.name !== ph ? `${uObj.name} (${ph})` : ph;
-    const row = document.createElement("div");
-    row.className = "contact-item";
-    row.onclick = () => {
-      document.getElementById("phonebookModal").style.display = "none";
-      openPrivateChat(ph);
-    };
-    row.innerHTML = `<div class="avatar">${(uObj.name || ph)[0].toUpperCase()}</div><div style="font-weight:bold">${displayName}</div>`;
-    listEl.appendChild(row);
-  });
-}
-
-
 async function addFromModal() {
   const inp = document.getElementById("modalPhoneInput");
   const cleanPh = normPhone(inp.value.trim());
