@@ -400,13 +400,15 @@ async function loadUsers() {
   let localSaved = [];
   try { localSaved = JSON.parse(localStorage.getItem("h_contacts_" + user) || "[]"); } catch(e) {}
 
-  let allNames = [];
-  if (isAdmin()) {
-    allNames = Array.from(new Set([...localSaved, ...acceptedFriends, ...dbList])).filter(n => n && n.toLowerCase() !== user.toLowerCase());
-  } else {
-    const msgSenders = allRoomMsgs.filter(m => !hidden.has(String(m.id)) && m.u && m.u.toLowerCase() !== user.toLowerCase()).map(m => m.u);
-    allNames = Array.from(new Set([...localSaved, ...acceptedFriends, ...msgSenders])).filter(n => n && n.toLowerCase() !== user.toLowerCase());
-  }
+    const activeChatPartners = allRoomMsgs
+    .filter(m => !hidden.has(String(m.id)) && m.room)
+    .map(m => {
+      const parts = m.room.split("__");
+      return parts[0] === user.toLowerCase() ? parts[1] : parts[0];
+    });
+
+  let allNames = Array.from(new Set(activeChatPartners)).filter(n => n && n.toLowerCase() !== user.toLowerCase());
+
 
   const box = document.getElementById("contactsList");
   box.innerHTML = "";
@@ -438,23 +440,27 @@ async function loadUsers() {
     return;
   }
 
-  allNames.forEach(name => {
+    allNames.forEach(name => {
     const room = getRoomId(user, name);
     const lastSeenId = Number(localStorage.getItem("h_seen_" + room) || 0);
     const unreadCount = allRoomMsgs.filter(m => !hidden.has(String(m.id)) && m.room === room && m.u && m.u.toLowerCase() !== user.toLowerCase() && Number(m.id) > lastSeenId).length;
 
     const uObj = usersMap[name.toLowerCase()] || {};
+    const displayTitle = (uObj.name && uObj.name !== name) ? `${uObj.name} (${name})` : name;
     const item = document.createElement("div");
     item.className = "contact-item";
     item.onclick = () => openPrivateChat(name);
 
     const av = document.createElement("div");
     av.className = "avatar";
-    setAvatarEl(av, name, uObj.avatar);
+    setAvatarEl(av, uObj.name || name, uObj.avatar);
 
     const info = document.createElement("div");
     info.style.flex = "1";
-       info.innerHTML = `<div style="font-weight:bold;font-size:16px">${name}</div><div style="font-size:12px;color:#075e54">${unreadCount > 0 ? '💬 لديك رسائل جديدة!' : '🔒 اضغط لفتح المحادثة الخاصة'}</div>`;
+    const subTxt = unreadCount > 0
+      ? (isEn() ? "💬 New messages!" : "💬 لديك رسائل جديدة!")
+      : (isEn() ? "🔒 Tap to open private chat" : "🔒 اضغط لفتح المحادثة الخاصة");
+    info.innerHTML = `<div style="font-weight:bold;font-size:16px">${displayTitle}</div><div style="font-size:12px;color:#075e54">${subTxt}</div>`;
 
     item.appendChild(av);
     item.appendChild(info);
@@ -468,13 +474,14 @@ async function loadUsers() {
 
     const delBtn = document.createElement("button");
     delBtn.type = "button";
-    delBtn.innerText = "🗑️ حذف";
+    delBtn.innerText = isEn() ? "🗑️ Delete" : "🗑️ حذف";
     delBtn.style.cssText = "background:#d9534f;color:#fff;border:none;padding:6px 10px;border-radius:8px;font-size:13px;cursor:pointer";
     delBtn.onclick = (e) => deleteContact(e, name);
     item.appendChild(delBtn);
 
     box.appendChild(item);
   });
+
 }
 
 async function syncMobileContacts() {
@@ -514,17 +521,31 @@ async function syncMobileContacts() {
 async function openPhonebookModal() {
   document.getElementById("phonebookModal").style.display = "flex";
   const listEl = document.getElementById("modalContactsList");
-    listEl.innerHTML = `<p style='text-align:center;color:#777'>${isEn() ? "Loading..." : "جاري التحميل..."}</p>`;
+  listEl.innerHTML = `<p style='text-align:center;color:#777'>${isEn() ? "Loading..." : "جاري التحميل..."}</p>`;
 
   await loadUsers();
   let saved = [];
   try { saved = JSON.parse(localStorage.getItem("h_contacts_" + user) || "[]"); } catch(e) {}
+
+  try {
+    const rr = await fetch(`${REQ_URL}?status=eq.accepted&select=*`, { headers: HEADERS, cache: "no-store" });
+    if (rr.ok) {
+      const rdata = await rr.json();
+      rdata.forEach(req => {
+        const s = (req.sender || "").toLowerCase();
+        const rec = (req.receiver || "").toLowerCase();
+        const me = user.toLowerCase();
+        if (s === me && !saved.includes(req.receiver)) saved.push(req.receiver);
+        if (rec === me && !saved.includes(req.sender)) saved.push(req.sender);
+      });
+    }
+  } catch(e) {}
+
   if (isAdmin()) saved = Array.from(new Set([...saved, ...Object.keys(usersMap)])).filter(n => n.toLowerCase() !== user.toLowerCase());
 
   listEl.innerHTML = "";
   if (saved.length === 0) {
-       listEl.innerHTML = `<p style='text-align:center;color:#777;font-size:13px'>${isEn() ? "No saved contacts yet.<br>Tap the green button above or enter a phone number." : "لا توجد جهات اتصال محفوظة بعد.<br>اضغط الزر الأخضر بالأعلى أو اكتب رقم الموبايل."}</p>`;
-
+    listEl.innerHTML = `<p style='text-align:center;color:#777;font-size:13px'>${isEn() ? "No saved contacts yet.<br>Tap the green button above or enter a phone number." : "لا توجد جهات اتصال محفوظة بعد.<br>اضغط الزر الأخضر بالأعلى أو اكتب رقم الموبايل."}</p>`;
     return;
   }
 
@@ -541,6 +562,7 @@ async function openPhonebookModal() {
     listEl.appendChild(row);
   });
 }
+
 
 async function addFromModal() {
   const inp = document.getElementById("modalPhoneInput");
@@ -571,22 +593,31 @@ async function respondReq(reqId, status, senderName) {
 
 async function deleteContact(e, targetName) {
   e.stopPropagation();
-  if (!confirm(isEn() ? `Delete (${targetName}) from list?` : `هل تريد حذف (${targetName}) من القائمة؟`)) return;
+  if (!confirm(isEn() ? `Delete (${targetName}) and chat?` : `هل تريد حذف (${targetName}) ومحادثته؟`)) return;
   try {
     const key = "h_contacts_" + user;
     const saved = JSON.parse(localStorage.getItem(key) || "[]").filter(n => n.toLowerCase() !== targetName.toLowerCase());
     localStorage.setItem(key, JSON.stringify(saved));
   } catch(err) {}
 
-  await fetch(`${REQ_URL}?sender=eq.${encodeURIComponent(user)}&receiver=eq.${encodeURIComponent(targetName)}&status=eq.pending`, {
+  // إخفاء جميع رسائل الغرفة من طرفك
+  const room = getRoomId(user, targetName);
+  try {
+    const mr = await fetch(`${SB_URL}?select=id&room=eq.${encodeURIComponent(room)}`, { headers: HEADERS, cache: "no-store" });
+    if (mr.ok) {
+      const rMsgs = await mr.json();
+      addHiddenIds(rMsgs.map(m => m.id));
+    }
+  } catch(err) {}
+
+  // حذف طلب الصداقة بين الطرفين من قاعدة البيانات
+  await fetch(`${REQ_URL}?or=(and(sender.eq.${encodeURIComponent(user)},receiver.eq.${encodeURIComponent(targetName)}),and(sender.eq.${encodeURIComponent(targetName)},receiver.eq.${encodeURIComponent(user)}))`, {
     method: "DELETE", headers: HEADERS
   }).catch(() => {});
 
-  if (isAdmin()) {
-    await fetch(`${USERS_URL}?name=eq.${encodeURIComponent(targetName)}`, { method: "DELETE", headers: HEADERS }).catch(() => {});
-  }
   loadUsers();
 }
+
 
 
 async function addManualContact() {
