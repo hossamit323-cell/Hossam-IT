@@ -411,11 +411,18 @@ async function phoneLogin(autoPartner = "") {
     const r = await fetch(`${USERS_URL}?phone=eq.${encodeURIComponent(ph)}&select=*`, { headers: HEADERS, cache: "no-store" });
     const data = r.ok ? await r.json() : [];
 
-    if (data.length > 0) {
-      await fetch(`${USERS_URL}?phone=eq.${encodeURIComponent(ph)}`, {
+       if (data.length > 0) {
+      const pRes = await fetch(`${USERS_URL}?phone=eq.${encodeURIComponent(ph)}`, {
         method: "PATCH", headers: HEADERS, body: JSON.stringify({ name: displayName })
       });
+      if (!pRes.ok) {
+        await fetch(`${USERS_URL}?phone=eq.${encodeURIComponent(ph)}`, {
+          method: "PATCH", headers: HEADERS, body: JSON.stringify({ name: `${displayName}_${ph.slice(-4)}` })
+        });
+      }
       myAvatar = data[0].avatar || "";
+    }
+
     } else {
                const ins = await fetch(USERS_URL, {
         method: "POST",
