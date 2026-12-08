@@ -7,6 +7,7 @@
 <style>
 *{box-sizing:border-box}
 html,body{margin:0!important;padding:0!important;top:0!important;height:100dvh;overflow:hidden;font-family:Tahoma,Arial,sans-serif;background:#ece5dd;display:flex;flex-direction:column}
+
 .ticks{font-size:12px;font-weight:900;margin-inline-start:4px}.ticks.delivered{color:#1b5e20!important}.ticks.read{color:#0d47a1!important}
 .header{background:#075e54;color:#fff;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;z-index:100}
 .user-info{display:flex;align-items:center;gap:10px}.back-btn{background:transparent;border:none;color:#fff;font-size:22px;cursor:pointer;padding:0 4px}
@@ -195,16 +196,6 @@ body.dark .menu-item{color:#e9edef;border-bottom-color:#2f3e46}
   </div>
 </div>
 
-
-      <button type="button" class="menu-item" id="chatSearchBtn" onclick="openSearch()">🔍 البحث في الدردشة</button>
-      <button type="button" class="menu-item" id="chatMediaBtn" onclick="openMedia()">🖼️ عرض الوسائط</button>
-      <button type="button" class="menu-item" id="chatClearBtn" onclick="askClear()">🧹 مسح المحادثة لدي</button>
-      <button type="button" class="menu-item" id="chatLogoutBtn" style="color:#d9534f;font-weight:bold" onclick="doLogout()">🚪 تسجيل الخروج</button>
-    </div>
-
-    </div>
-  </div>
-</div>
 <div class="search-bar" id="searchBar">
   <input type="text" class="search-input" id="searchInput" placeholder="ابحث هنا..." oninput="onSearch()">
   <button type="button" class="close-search" onclick="closeSearch()">إغلاق</button>
