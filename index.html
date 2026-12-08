@@ -83,6 +83,22 @@ body.dark .other{background:#202c33;color:#e9edef}
 body.dark .msg-input,body.dark .icon-btn{background:#2a3942;color:#e9edef}
 body.dark .dropdown-menu{background:#233138}
 body.dark .menu-item{color:#e9edef;border-bottom-color:#2f3e46}
+  #contactsScreen[style*="flex"] ~ .header,
+#contactsScreen[style*="flex"] ~ .chat-box,
+#contactsScreen[style*="flex"] ~ .input-area {
+  display: none !important;
+}
+#contactsScreen {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  background: #fff !important;
+  z-index: 9999 !important;
+  flex-direction: column !important;
+}
+body.dark #contactsScreen { background: #0b141a !important; }
+
 </style>
 </head>
 <body>
