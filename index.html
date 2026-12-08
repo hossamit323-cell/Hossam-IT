@@ -222,7 +222,15 @@ body.dark .menu-item{color:#e9edef;border-bottom-color:#2f3e46}
   </div>
 </div>
 <div class="modal-overlay" id="mediaModal">
-  <div class="modal-overlay" id="partnerProfileModal" style="z-index:1850">
+  <div class="modal-overlay" id="mediaModal">
+  <div class="modal-box">
+    <div style="font-weight:bold;margin-bottom:8px">🖼️ الوسائط المشتركة</div>
+    <div class="media-grid" id="mediaGrid"></div>
+    <button type="button" class="m-btn" style="background:#075e54;width:100%" onclick="document.getElementById('mediaModal').style.display='none'">إغلاق</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="partnerProfileModal" style="z-index:1850">
   <div class="modal-box" style="max-width:340px;text-align:center">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:15px">
       <span id="ppModalTitle" style="font-weight:bold;font-size:16px">👤 الملف الشخصي</span>
@@ -242,10 +250,6 @@ body.dark .menu-item{color:#e9edef;border-bottom-color:#2f3e46}
   </div>
 </div>
 
-  <div class="modal-box">
-    <div style="font-weight:bold;margin-bottom:8px">🖼️ الوسائط المشتركة</div>
-    <div class="media-grid" id="mediaGrid"></div>
-    <button type="button" class="m-btn" style="background:#075e54;width:100%" onclick="document.getElementById('mediaModal').style.display='none'">إغلاق</button>
   </div>
 </div>
 
