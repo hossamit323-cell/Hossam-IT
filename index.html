@@ -260,6 +260,43 @@ function playBeep() {
     osc.start(); osc.stop(ctx.currentTime + 0.25);
   } catch(e) {}
 }
+let notifiedReqIds = new Set();
+
+function askNotifPermission() {
+  try {
+    if ("Notification" in window && Notification.permission === "default") {
+      Notification.requestPermission();
+    }
+  } catch(e) {}
+}
+
+function playLoudReqAlert(senderDisplay) {
+  // 1. نغمة صوتية مزدوجة عالية
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    [0, 0.25].forEach(delay => {
+      const osc = ctx.createOscillator(), gain = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(1050, ctx.currentTime + delay);
+      osc.frequency.exponentialRampToValueAtTime(1350, ctx.currentTime + delay + 0.18);
+      gain.gain.setValueAtTime(0.85, ctx.currentTime + delay);
+      gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + delay + 0.22);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + delay);
+      osc.stop(ctx.currentTime + delay + 0.22);
+    });
+  } catch(e) {}
+
+  // 2. إشعار على شاشة الموبايل / اللاب توب
+  try {
+    if ("Notification" in window && Notification.permission === "granted") {
+      new Notification("WelcomChat 📩", {
+        body: isEn() ? `New friend request from: ${senderDisplay}` : `طلب إضافة جديد من: ${senderDisplay}`,
+        vibrate: [300, 100, 300]
+      });
+    }
+  } catch(e) {}
+}
 
 function goToStepName() {
   const ph = normPhone(document.getElementById("phoneInput").value.trim());
@@ -343,6 +380,7 @@ function changeMyAvatar(e) {
 }
 
 function showContacts() {
+  askNotifPermission();
   setTypingStatus("");
   partner = ""; currentRoom = "";
   try { localStorage.removeItem("h_partner"); } catch(e) {}
@@ -395,6 +433,19 @@ async function loadUsers() {
 
     const mr = await fetch(`${SB_URL}?select=id,u,room&room=ilike.*${encodeURIComponent(user.toLowerCase())}*&order=id.asc`, { headers: HEADERS, cache: "no-store" });
     if (mr.ok) allRoomMsgs = await mr.json();
+    allRoomMsgs.forEach(m => {
+  if (!hidden.has(String(m.id)) && m.u && normPhone(m.u) !== normPhone(user)) {
+    const room = m.room || "";
+    const lastSeenId = Number(localStorage.getItem("h_seen_" + room) || 0);
+    if (Number(m.id) > lastSeenId && !notifiedMsgIds.has(m.id)) {
+      notifiedMsgIds.add(m.id);
+      const sObj = usersMap[normPhone(m.u)] || {};
+      const sName = (sObj.name && sObj.name !== m.u) ? sObj.name : m.u;
+      playLoudMsgAlert(sName, m.t || "");
+    }
+  }
+});
+
   } catch(e) {}
 
   let localSaved = [];
@@ -416,6 +467,11 @@ async function loadUsers() {
    incomingReqs.forEach(req => {
     const sObj = usersMap[(req.sender || "").toLowerCase()] || {};
     const senderName = (sObj.name && sObj.name !== req.sender) ? sObj.name : (isEn() ? "New User" : "مستخدم جديد");
+      if (!notifiedReqIds.has(req.id)) {
+   notifiedReqIds.add(req.id);
+   playLoudReqAlert(senderName);
+ }
+
     const card = document.createElement("div");
     card.className = "req-card";
     card.innerHTML = `
@@ -747,7 +803,13 @@ async function load() {
       if (s !== lastStr) {
         if (lastMsgCount !== -1 && d.length > lastMsgCount) {
           const lastM = d[d.length - 1];
-          if (lastM && lastM.u !== user) playBeep();
+          if (lastM && lastM.u !== user && !notifiedMsgIds.has(lastM.id)) {
+  notifiedMsgIds.add(lastM.id);
+  const pObj = usersMap[normPhone(partner)] || {};
+  const pName = (pObj.name && pObj.name !== partner) ? pObj.name : partner;
+  playLoudMsgAlert(pName, lastM.t || "");
+}
+
         }
         lastMsgCount = d.length;
         lastStr = s;
