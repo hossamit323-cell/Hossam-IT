@@ -850,7 +850,9 @@ function openPrivateChat(targetName) {
   lastStr = "";
   lastMsgCount = -1;
   sel.clear();
-  document.getElementById("delSelBtn").style.display = "none";
+    const dsb = document.getElementById("delSelBtn");
+  if (dsb) dsb.style.display = "none";
+
   if (usersTimer) clearInterval(usersTimer);
   document.getElementById("contactsScreen").style.display = "none";
   
