@@ -291,8 +291,7 @@ async function phoneLogin(autoPartner = "") {
 
     document.getElementById("loginScreen").style.display = "none";
     setAvatarEl(document.getElementById("myAvatar"), displayName, myAvatar);
-    document.getElementById("myTitle").innerText = (isAdmin() ? "👑 " : "") + displayName + " (" + ph + ")";
-
+   
     if (autoPartner) {
       openPrivateChat(autoPartner);
     } else {
