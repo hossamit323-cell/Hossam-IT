@@ -532,13 +532,72 @@ async function openPhonebookModal() {
     if (rr.ok) {
       const rdata = await rr.json();
       rdata.forEach(req => {
-        const s = (req.sender || "").toLowerCase();
-        const rec = (req.receiver || "").toLowerCase();
-        const me = user.toLowerCase();
-        if (s === me && !saved.includes(req.receiver)) saved.push(req.receiver);
-        if (rec === me && !saved.includes(req.sender)) saved.push(req.sender);
+        const s = normPhone(req.sender);
+        const rec = normPhone(req.receiver);
+        const me = normPhone(user);
+        if (s === me && !saved.includes(rec)) saved.push(rec);
+        if (rec === me && !saved.includes(s)) saved.push(s);
       });
     }
+  } catch(e) {}
+
+  if (isAdmin()) {
+    Object.values(usersMap).forEach(u => {
+      const p = normPhone(u.phone);
+      if (p && p !== normPhone(user) && !saved.includes(p)) saved.push(p);
+    });
+  }
+
+  saved = Array.from(new Set(saved.map(p => normPhone(p)))).filter(p => p && p !== normPhone(user));
+
+  listEl.innerHTML = "";
+  if (saved.length === 0) {
+    listEl.innerHTML = `<p style='text-align:center;color:#777;font-size:13px'>${isEn() ? "No saved contacts yet.<br>Tap the green button above or enter a phone number." : "لا توجد جهات اتصال محفوظة بعد.<br>اضغط الزر الأخضر بالأعلى أو اكتب رقم الموبايل."}</p>`;
+    return;
+  }
+
+  saved.forEach(ph => {
+    const uObj = usersMap[ph] || {};
+    const realName = (uObj.name && uObj.name !== ph) ? uObj.name : (isEn() ? "User" : "مستخدم");
+    const row = document.createElement("div");
+    row.className = "contact-item";
+    row.style.justifyContent = "space-between";
+    row.onclick = () => {
+      document.getElementById("phonebookModal").style.display = "none";
+      openPrivateChat(ph);
+    };
+
+    const leftDiv = document.createElement("div");
+    leftDiv.style.cssText = "display:flex;align-items:center;gap:10px;flex:1";
+    const av = document.createElement("div");
+    av.className = "avatar";
+    setAvatarEl(av, realName, uObj.avatar);
+
+    const txtDiv = document.createElement("div");
+    txtDiv.innerHTML = `<div style="font-weight:bold;font-size:15px">${realName}</div><div style="font-size:12px;color:#075e54;direction:ltr;text-align:${isEn() ? "left" : "right"}">${ph}</div>`;
+    leftDiv.appendChild(av);
+    leftDiv.appendChild(txtDiv);
+
+    const delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.innerText = isEn() ? "🗑️ Delete" : "🗑️ حذف";
+    delBtn.style.cssText = "background:#d9534f;color:#fff;border:none;padding:6px 10px;border-radius:8px;font-size:12px;cursor:pointer";
+    delBtn.onclick = async (e) => {
+      e.stopPropagation();
+      const msg = isEn()
+        ? `Are you sure you want to delete (${realName} - ${ph}) from contacts?`
+        : `هل أنت متأكد من حذف (${realName} - ${ph}) من جهات الاتصال؟`;
+      if (!confirm(msg)) return;
+      await deleteContact(e, ph);
+      openPhonebookModal();
+    };
+
+    row.appendChild(leftDiv);
+    row.appendChild(delBtn);
+    listEl.appendChild(row);
+  });
+}
+
   } catch(e) {}
 
   if (isAdmin()) saved = Array.from(new Set([...saved, ...Object.keys(usersMap)])).filter(n => n.toLowerCase() !== user.toLowerCase());
