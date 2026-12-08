@@ -506,7 +506,7 @@ async function syncMobileContacts() {
 async function openPhonebookModal() {
   document.getElementById("phonebookModal").style.display = "flex";
   const listEl = document.getElementById("modalContactsList");
-  listEl.innerHTML = "<p style='text-align:center;color:#777'>جاري التحميل...</p>";
+    listEl.innerHTML = `<p style='text-align:center;color:#777'>${isEn() ? "Loading..." : "جاري التحميل..."}</p>`;
 
   await loadUsers();
   let saved = [];
