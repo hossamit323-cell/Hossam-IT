@@ -929,6 +929,12 @@ function setAppLang(lang) {
     setBox.querySelector("span").innerText = en ? "⚙️ Settings & Profile" : "⚙️ الإعدادات والملف الشخصي";
     setPlh("editNameInput", en ? "Your Name..." : "اسمك...");
     setBox.querySelector(".login-btn").innerText = en ? "💾 Save Changes" : "💾 حفظ التعديلات";
+        setTxt("setPhotoTxt", en ? "📷 Tap to change profile photo" : "📷 اضغط لتغيير الصورة الشخصية");
+    setTxt("setNameLbl", en ? "Display Name:" : "الاسم المعروض:");
+    setTxt("setPhoneLbl", en ? "Registered Phone Number:" : "رقم الموبايل المسجل:");
+    document.getElementById("setNameLbl").style.textAlign = en ? "left" : "right";
+    document.getElementById("setPhoneLbl").style.textAlign = en ? "left" : "right";
+
   }
 
   const modal = document.getElementById("langModal");
