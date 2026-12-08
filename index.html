@@ -183,6 +183,14 @@ body.dark .menu-item{color:#e9edef;border-bottom-color:#2f3e46}
     <button type="button" class="h-btn del-sel-btn" id="delSelBtn" onclick="askDel()">🗑️ حذف</button>
     <button type="button" class="h-btn theme-btn" id="themeBtn" onclick="toggleDark()">🌙</button>
         <div class="dropdown-menu" id="dropdownMenu">
+              <div class="dropdown-menu" id="dropdownMenu">
+      <button type="button" class="menu-item" id="chatProfileBtn" onclick="openPartnerProfile()">👤 عرض الملف الشخصي</button>
+      <button type="button" class="menu-item" id="chatSearchBtn" onclick="openSearch()">🔍 البحث في الدردشة</button>
+      <button type="button" class="menu-item" id="chatMediaBtn" onclick="openMedia()">🖼️ عرض الوسائط المشتركة</button>
+      <button type="button" class="menu-item" id="chatClearBtn" onclick="askClear()">🧹 مسح المحادثة لدي</button>
+      <button type="button" class="menu-item" id="chatLogoutBtn" style="color:#d9534f;font-weight:bold" onclick="doLogout()">🚪 تسجيل الخروج</button>
+    </div>
+
       <button type="button" class="menu-item" id="chatSearchBtn" onclick="openSearch()">🔍 البحث في الدردشة</button>
       <button type="button" class="menu-item" id="chatMediaBtn" onclick="openMedia()">🖼️ عرض الوسائط</button>
       <button type="button" class="menu-item" id="chatClearBtn" onclick="askClear()">🧹 مسح المحادثة لدي</button>
@@ -218,6 +226,26 @@ body.dark .menu-item{color:#e9edef;border-bottom-color:#2f3e46}
   </div>
 </div>
 <div class="modal-overlay" id="mediaModal">
+  <div class="modal-overlay" id="partnerProfileModal" style="z-index:1850">
+  <div class="modal-box" style="max-width:340px;text-align:center">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:15px">
+      <span id="ppModalTitle" style="font-weight:bold;font-size:16px">👤 الملف الشخصي</span>
+      <button type="button" onclick="document.getElementById('partnerProfileModal').style.display='none'" style="background:transparent;border:none;font-size:18px;cursor:pointer">✖</button>
+    </div>
+    <div class="avatar" id="ppAvatar" style="width:90px;height:90px;font-size:34px;margin:0 auto 12px">?</div>
+    <div id="ppName" style="font-weight:bold;font-size:19px;margin-bottom:6px"></div>
+    <div id="ppPhone" style="font-size:14px;color:#075e54;font-weight:bold;direction:ltr;margin-bottom:16px"></div>
+    <button type="button" class="login-btn" id="ppMediaBtn" onclick="document.getElementById('partnerProfileModal').style.display='none';openMedia()" style="background:#128c7e;margin-bottom:8px">🖼️ الوسائط المشتركة</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="msgActionModal" style="z-index:1900" onclick="this.style.display='none'">
+  <div class="modal-box" style="max-width:260px;text-align:center;padding:12px" onclick="event.stopPropagation()">
+    <button type="button" class="login-btn" id="copyMsgBtn" onclick="copySelectedMsg()" style="background:#075e54;margin-bottom:8px">📋 نسخ الرسالة</button>
+    <button type="button" class="m-btn" id="cancelMsgActionBtn" onclick="document.getElementById('msgActionModal').style.display='none'" style="background:#777;width:100%">إلغاء</button>
+  </div>
+</div>
+
   <div class="modal-box">
     <div style="font-weight:bold;margin-bottom:8px">🖼️ الوسائط المشتركة</div>
     <div class="media-grid" id="mediaGrid"></div>
@@ -912,6 +940,20 @@ function draw(q = "") {
     const me = m.u === user;
     const d = document.createElement("div");
     d.className = "msg " + (me ? "me" : "other") + (sel.has(m.id) ? " selected" : "");
+        if (m.t) {
+      let pressTimer;
+      const openCopyMenu = () => {
+        selectedMsgText = m.t;
+        document.getElementById("copyMsgBtn").innerText = isEn() ? "📋 Copy Message" : "📋 نسخ الرسالة";
+        document.getElementById("cancelMsgActionBtn").innerText = isEn() ? "Cancel" : "إلغاء";
+        document.getElementById("msgActionModal").style.display = "flex";
+      };
+      d.addEventListener("touchstart", () => { pressTimer = setTimeout(openCopyMenu, 550); });
+      d.addEventListener("touchend", () => clearTimeout(pressTimer));
+      d.addEventListener("touchmove", () => clearTimeout(pressTimer));
+      d.addEventListener("contextmenu", (e) => { e.preventDefault(); openCopyMenu(); });
+    }
+
     d.onclick = () => {
       sel.has(m.id) ? sel.delete(m.id) : sel.add(m.id);
       d.classList.toggle("selected");
@@ -1194,6 +1236,47 @@ document.addEventListener("click", () => {
   const ep = document.getElementById("emojiPicker");
   if (ep) ep.style.display = "none";
 });
+let selectedMsgText = "";
+
+async function copySelectedMsg() {
+  if (!selectedMsgText) return;
+  try {
+    await navigator.clipboard.writeText(selectedMsgText);
+  } catch(e) {
+    const ta = document.createElement("textarea");
+    ta.value = selectedMsgText;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    document.body.removeChild(ta);
+  }
+  document.getElementById("msgActionModal").style.display = "none";
+  alert(isEn() ? "✅ Message copied!" : "✅ تم نسخ الرسالة!");
+}
+
+function openPartnerProfile() {
+  document.getElementById("dropdownMenu").style.display = "none";
+  const pPh = normPhone(partner);
+  const pObj = usersMap[pPh] || {};
+  const realName = (pObj.name && pObj.name !== pPh) ? pObj.name : partner;
+
+  document.getElementById("ppModalTitle").innerText = isEn() ? "👤 Contact Info" : "👤 الملف الشخصي";
+  document.getElementById("ppName").innerText = realName;
+  document.getElementById("ppPhone").innerText = "📱 " + pPh;
+  document.getElementById("ppMediaBtn").innerText = isEn() ? "🖼️ Shared Media" : "🖼️ الوسائط المشتركة";
+  setAvatarEl(document.getElementById("ppAvatar"), realName, pObj.avatar || partnerAvatar);
+  document.getElementById("partnerProfileModal").style.display = "flex";
+}
+
+// تحديث ترجمة زر عرض الملف الشخصي تلقائياً
+const origSetLang = setAppLang;
+setAppLang = function(lang) {
+  origSetLang(lang);
+  const en = lang === "en";
+  const el = document.getElementById("chatProfileBtn");
+  if (el) el.innerText = en ? "👤 Contact Info" : "👤 عرض الملف الشخصي";
+};
+setAppLang(localStorage.getItem("h_lang") || "ar");
 
 </script>
 </body>
