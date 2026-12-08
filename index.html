@@ -515,7 +515,8 @@ async function openPhonebookModal() {
 
   listEl.innerHTML = "";
   if (saved.length === 0) {
-    listEl.innerHTML = "<p style='text-align:center;color:#777;font-size:13px'>لا توجد جهات اتصال محفوظة بعد.<br>اضغط الزر الأخضر بالأعلى أو اكتب رقم الموبايل.</p>";
+       listEl.innerHTML = `<p style='text-align:center;color:#777;font-size:13px'>${isEn() ? "No saved contacts yet.<br>Tap the green button above or enter a phone number." : "لا توجد جهات اتصال محفوظة بعد.<br>اضغط الزر الأخضر بالأعلى أو اكتب رقم الموبايل."}</p>`;
+
     return;
   }
 
