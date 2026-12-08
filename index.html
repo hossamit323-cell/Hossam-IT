@@ -23,7 +23,8 @@ html,body{margin:0;padding:0;height:100%;height:100dvh;overflow:hidden;font-fami
 .unread-badge{background:#25d366;color:#fff;font-size:12px;font-weight:bold;min-width:24px;height:24px;border-radius:12px;display:flex;align-items:center;justify-content:center;padding:0 6px}
 .add-contact-box{padding:10px;background:#f0f0f0;display:flex;flex-direction:column;gap:8px}
 .add-row{display:flex;gap:8px}
-.sync-btn{background:#128c7e;color:#fff;border:none;padding:9px;border-radius:10px;font-weight:bold;font-size:13px;cursor:pointer;width:100%}
+.fab-btn{position:fixed;bottom:22px;left:22px;width:56px;height:56px;border-radius:16px;background:#25d366;color:#fff;border:none;font-size:32px;font-weight:bold;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,0.3);cursor:pointer;z-index:1600}
+
 .header{background:#075e54;color:#fff;padding:12px 15px;font-size:17px;font-weight:bold;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;position:relative}
 .user-info{display:flex;align-items:center;gap:10px}
 .back-btn{background:transparent;border:none;color:#fff;font-size:20px;cursor:pointer;padding:0 5px}
@@ -110,7 +111,8 @@ body.dark .menu-item{color:#e9edef;border-bottom-color:#2f3e46}
       <input type="text" class="msg-input" id="newContactInput" placeholder="اكتب اسم أو رقم الشخص لإرسال طلب..." onkeydown="if(event.key==='Enter')addManualContact()">
       <button type="button" class="send-btn" onclick="addManualContact()">+ طلب إضافة</button>
     </div>
-    <button type="button" class="sync-btn" onclick="syncMobileContacts()">📱 جهات اتصال الموبايل المسجلة في البرنامج</button>
+   <button type="button" class="fab-btn" title="جهات اتصال الموبايل المسجلة" onclick="syncMobileContacts()">+</button>
+
   </div>
   <div class="contacts-list" id="contactsList"></div>
 </div>
@@ -376,7 +378,8 @@ async function loadUsers() {
   if (allNames.length === 0 && incomingReqs.length === 0) {
     box.innerHTML = isAdmin()
       ? "<p style='text-align:center;color:#777;margin-top:30px'>لا يوجد مستخدمون مسجلون بعد.</p>"
-      : "<p style='text-align:center;color:#777;margin-top:30px'>اضغط على زر <b>📱 جهات اتصال الموبايل</b> بالأعلى لإظهار أصدقائك المسجلين، أو اكتب رقم/اسم الشخص لإرسال طلب.</p>";
+           : "<p style='text-align:center;color:#777;margin-top:40px'>لا توجد محادثات حالياً</p>";
+
     return;
   }
 
