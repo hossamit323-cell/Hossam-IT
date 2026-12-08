@@ -11,6 +11,10 @@ html,body{margin:0!important;padding:0!important;top:0!important;height:100dvh;o
 
 
 .input-area{background:#f0f0f0;padding:10px;display:flex;align-items:center;gap:6px;flex-shrink:0;position:sticky;bottom:0;z-index:100;width:100%}
+  .emoji-picker{position:fixed;bottom:65px;left:10px;right:10px;max-width:360px;background:#fff;border-radius:14px;box-shadow:0 4px 16px rgba(0,0,0,.3);padding:10px;display:none;grid-template-columns:repeat(8,1fr);gap:6px;max-height:200px;overflow-y:auto;z-index:1650;font-size:22px;text-align:center}
+.emoji-item{cursor:pointer;padding:4px;border-radius:8px;user-select:none}.emoji-item:hover{background:#f0f0f0}
+body.dark .emoji-picker{background:#202c33}body.dark .emoji-item:hover{background:#2a3942}
+
 .login-screen{position:fixed;inset:0;background:#075e54;display:flex;align-items:center;justify-content:center;z-index:2000;padding:20px;direction:rtl}
 .login-card{background:#fff;padding:24px 20px;border-radius:16px;width:100%;max-width:360px;text-align:center}
 .login-title{font-size:20px;font-weight:bold;color:#075e54;margin:0 0 6px}
@@ -193,14 +197,17 @@ body.dark .menu-item{color:#e9edef;border-bottom-color:#2f3e46}
   <button type="button" class="close-search" onclick="closeSearch()">إغلاق</button>
 </div>
 <div class="chat-box" id="chatBox"></div>
+<div class="emoji-picker" id="emojiPicker"></div>
 <div class="input-area">
   <input type="file" id="imgInput" accept="image/*" style="display:none" onchange="onImg(event)">
   <button type="button" class="icon-btn" onclick="document.getElementById('imgInput').click()">📷</button>
   <button type="button" class="icon-btn" id="micBtn" onclick="toggleVoice()">🎤</button>
+  <button type="button" class="icon-btn" onclick="toggleEmojiPicker(event)">😊</button>
   <span class="rec-timer" id="recTimer">🔴 0:00 (اضغط 🎤 للإرسال)</span>
   <input type="text" class="msg-input" id="msgInput" placeholder="اكتب رسالة خاصة هنا..." oninput="onTyping()" onkeydown="if(event.key==='Enter')sendNow()">
   <button type="button" class="send-btn" id="sendBtn" onclick="sendNow()">إرسال</button>
 </div>
+
 <div class="modal-overlay" id="confirmModal">
   <div class="modal-box">
     <div id="confirmText" style="font-weight:bold;margin-bottom:10px">هل تريد المسح من عندك فقط؟</div>
@@ -1151,6 +1158,43 @@ function setAppLang(lang) {
 try {
   setAppLang(localStorage.getItem("h_lang") || "ar");
 } catch(e) {}
+        const ALL_EMOJIS = [
+  "😀","😃","😄","😁","😆","😅","😂","🤣","😊","😇","🙂","🙃","😉","😌","😍","🥰",
+  "😘","😗","😙","😚","😋","😛","😝","😜","🤪","🤨","🧐","🤓","😎","🤩","🥳","😏",
+  "😒","😞","😔","😟","😕","🙁","☹️","😣","😖","😫","😩","🥺","😢","😭","😤","😠",
+  "😡","🤬","🤯","😳","🥵","🥶","😱","😨","😰","😥","😓","🤗","🤔","🤭","🤫","🤥",
+  "😶","😐","😑","😬","🙄","😯","😦","😧","😮","😲","🥱","😴","🤤","😪","😵","🤐",
+  "🥴","🤢","🤮","🤧","😷","🤒","🤕","🤑","🤠","😈","👿","👹","👺","🤡","💩","👻",
+  "💀","☠️","👽","👾","🤖","🎃","😺","😸","😹","😻","😼","😽","🙀","😿","😾","❤️",
+  "🧡","💛","💚","💙","💜","🖤","🤍","🤎","💔","❣️","💕","💞","💓","💗","💖","💘",
+  "💝","👍","👎","👊","✊","🤛","🤜","🤞","✌️","🤟","🤘","👌","🤌","🤏","👈","👉",
+  "👆","👇","☝️","✋","🤚","🖐️","🖖","👋","🤙","💪","🙏","🤝","👏","🙌","🎉","🔥"
+];
+
+function toggleEmojiPicker(e) {
+  e.stopPropagation();
+  const box = document.getElementById("emojiPicker");
+  if (!box.innerHTML) {
+    ALL_EMOJIS.forEach(em => {
+      const span = document.createElement("span");
+      span.className = "emoji-item";
+      span.innerText = em;
+      span.onclick = (ev) => {
+        ev.stopPropagation();
+        const inp = document.getElementById("msgInput");
+        inp.value += em;
+        inp.focus();
+      };
+      box.appendChild(span);
+    });
+  }
+  box.style.display = box.style.display === "grid" ? "none" : "grid";
+}
+document.addEventListener("click", () => {
+  const ep = document.getElementById("emojiPicker");
+  if (ep) ep.style.display = "none";
+});
+
 </script>
 </body>
 </html>
