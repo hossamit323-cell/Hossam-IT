@@ -102,13 +102,11 @@ body.dark .menu-item{color:#e9edef;border-bottom-color:#2f3e46}
     <div class="header-actions">
       <button type="button" class="h-btn theme-btn" onclick="toggleDark()">🌙</button>
       <button type="button" class="h-btn dots-btn" onclick="toggleMainDots(event)">⋮</button>
-            <div class="dropdown-menu" id="dropdownMenu">
-  <button type="button" class="menu-item" id="chatSearchBtn" onclick="openSearch()">🔍 البحث في الدردشة</button>
-  <button type="button" class="menu-item" id="chatMediaBtn" onclick="openMedia()">🖼️ عرض الوسائط</button>
-  <button type="button" class="menu-item" id="chatClearBtn" onclick="askClear()">🧹 مسح المحادثة لدي</button>
-  <button type="button" class="menu-item" id="chatLogoutBtn" style="color:#d9534f;font-weight:bold" onclick="doLogout()">🚪 تسجيل الخروج</button>
-</div>
-
+                 <div class="dropdown-menu" id="mainDropdownMenu">
+        <button type="button" class="menu-item" id="menuSettingsBtn" onclick="openSettings()">⚙️ الإعدادات (الملف الشخصي)</button>
+        <button type="button" class="menu-item" id="menuLangBtn" onclick="openLangModal()">🌐 اللغة / Language</button>
+        <button type="button" class="menu-item" id="menuLogoutBtn" style="color:#d9534f;font-weight:bold" onclick="doLogout()">🚪 تسجيل الخروج</button>
+      </div>
 
     </div>
   </div>
