@@ -142,11 +142,12 @@ body.dark .menu-item{color:#e9edef;border-bottom-color:#2f3e46}
       </div>
       <input type="file" id="avatarInput" accept="image/*" style="display:none" onchange="changeMyAvatar(event)">
       <div class="avatar" id="myAvatar" style="width:85px;height:85px;font-size:32px;margin:0 auto 8px" onclick="document.getElementById('avatarInput').click()">H</div>
-      <div onclick="document.getElementById('avatarInput').click()" style="color:#075e54;font-size:13px;font-weight:bold;cursor:pointer;margin-bottom:15px">📷 اضغط لتغيير الصورة الشخصية</div>
-      <div style="text-align:right;font-size:12px;color:#666;margin-bottom:4px">الاسم المعروض:</div>
+           <div id="setPhotoTxt" onclick="document.getElementById('avatarInput').click()" style="color:#075e54;font-size:13px;font-weight:bold;cursor:pointer;margin-bottom:15px">📷 اضغط لتغيير الصورة الشخصية</div>
+      <div id="setNameLbl" style="text-align:right;font-size:12px;color:#666;margin-bottom:4px">الاسم المعروض:</div>
       <input type="text" class="login-input" id="editNameInput" placeholder="اسمك..." style="margin-bottom:12px">
-      <div style="text-align:right;font-size:12px;color:#666;margin-bottom:4px">رقم الموبايل المسجل:</div>
+      <div id="setPhoneLbl" style="text-align:right;font-size:12px;color:#666;margin-bottom:4px">رقم الموبايل المسجل:</div>
       <input type="text" class="login-input" id="editPhoneDisplay" disabled style="background:#f5f5f5;color:#777;margin-bottom:15px">
+
       <button type="button" class="login-btn" onclick="saveProfileSettings()">💾 حفظ التعديلات</button>
     </div>
   </div>
