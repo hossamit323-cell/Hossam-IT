@@ -272,8 +272,30 @@ function askNotifPermission() {
     }
   } catch(e) {}
 }
+// صوت رنين مدمج يعمل داخل Android WebView بأعلى صوت
+const ringAudio = new Audio("data:audio/wav;base64,UklGRl9vT19XQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YU" + "tvT19".repeat(40));
+ringAudio.volume = 1.0;
+
+function unlockAudio() {
+  try {
+    ringAudio.play().then(() => { ringAudio.pause(); ringAudio.currentTime = 0; }).catch(() => {});
+  } catch(e) {}
+}
+document.addEventListener("touchstart", unlockAudio, { once: true });
+document.addEventListener("click", unlockAudio, { once: true });
+
+function triggerWebViewSound() {
+  try {
+    ringAudio.currentTime = 0;
+    ringAudio.volume = 1.0;
+    ringAudio.play().catch(() => {});
+  } catch(e) {}
+  try { if (navigator.vibrate) navigator.vibrate([400, 150, 400]); } catch(e) {}
+}
 
 function playLoudReqAlert(senderDisplay) {
+    triggerWebViewSound();
+
   // 1. نغمة صوتية مزدوجة عالية
   try {
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -296,6 +318,33 @@ function playLoudReqAlert(senderDisplay) {
       new Notification("WelcomChat 📩", {
         body: isEn() ? `New friend request from: ${senderDisplay}` : `طلب إضافة جديد من: ${senderDisplay}`,
         vibrate: [300, 100, 300]
+      });
+    }
+  } catch(e) {}
+}
+let notifiedMsgIds = new Set();
+
+function playLoudMsgAlert(senderName, textPreview) {
+  triggerWebViewSound();
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    [0, 0.18].forEach((delay, idx) => {
+      const osc = ctx.createOscillator(), gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(idx === 0 ? 900 : 1200, ctx.currentTime + delay);
+      gain.gain.setValueAtTime(0.85, ctx.currentTime + delay);
+      gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + delay + 0.16);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + delay);
+      osc.stop(ctx.currentTime + delay + 0.16);
+    });
+  } catch(e) {}
+
+  try {
+    if ("Notification" in window && Notification.permission === "granted" && (document.hidden || !partner)) {
+      new Notification(`WelcomChat 💬 - ${senderName}`, {
+        body: textPreview || (isEn() ? "New media message" : "رسالة وسائط جديدة"),
+        vibrate: [250, 100, 250]
       });
     }
   } catch(e) {}
