@@ -35,7 +35,10 @@ html,body{margin:0;padding:0;height:100%;height:100dvh;overflow:hidden;font-fami
 .header-actions{display:flex;align-items:center;gap:5px;position:relative}
 .h-btn{border:none;padding:6px 9px;border-radius:8px;font-size:12px;cursor:pointer;color:#fff;font-weight:bold}
 .theme-btn{background:#128c7e}.del-sel-btn{background:#e65100;display:none}.dots-btn{background:transparent;font-size:20px;padding:2px 8px}
-.dropdown-menu{position:absolute;top:42px;left:0;background:#fff;border-radius:10px;box-shadow:0 4px 12px rgba(0,0,0,.25);min-width:185px;display:none;flex-direction:column;z-index:500}
+.dropdown-menu{position:absolute;top:42px;left:0;background:#fff;border-radius:10px;box-shadow:0 4px 12px rgba(0,0,0,.25);min-width:195px;display:none;flex-direction:column;z-index:500}
+html[dir="ltr"] .dropdown-menu{left:auto;right:0}
+html[dir="ltr"] .menu-item{text-align:left}
+
 .menu-item{padding:11px 14px;border:none;background:transparent;text-align:right;font-size:14px;cursor:pointer;color:#111;border-bottom:1px solid #eee}
 .search-bar{background:#054d44;padding:8px 12px;display:none;align-items:center;gap:8px;flex-shrink:0}
 .search-input{flex:1;padding:8px 12px;border:none;border-radius:20px;outline:none;font-size:14px}
@@ -418,7 +421,8 @@ async function loadUsers() {
   if (allNames.length === 0 && incomingReqs.length === 0) {
     box.innerHTML = isAdmin()
       ? "<p style='text-align:center;color:#777;margin-top:30px'>لا يوجد مستخدمون مسجلون بعد.</p>"
-           : "<p style='text-align:center;color:#777;margin-top:40px'>لا توجد محادثات حالياً</p>";
+                 : `<p style='text-align:center;color:#777;margin-top:40px'>${document.documentElement.dir === "ltr" ? "No chats yet" : "لا توجد محادثات حالياً"}</p>`;
+
 
     return;
   }
