@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+ب<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
@@ -75,18 +75,32 @@ body.dark .menu-item{color:#e9edef;border-bottom-color:#2f3e46}
 <div class="login-screen" id="loginScreen" dir="ltr">
   <div class="login-card">
     <h2 class="login-title">Welcome to Hossam IT</h2>
-    <p class="login-sub">Enter your details to verify your phone via WhatsApp</p>
-    <input type="text" class="login-input" id="loginInput" placeholder="Username...">
-    <input type="tel" class="login-input" id="phoneInput" placeholder="Phone Number (e.g. 01158450854)..." maxlength="15">
-    <input type="password" class="login-input" id="passInput" placeholder="Password...">
-    <button type="button" class="login-btn wa-btn" id="sendOtpBtn" onclick="sendWhatsAppOTP()" style="display:flex;align-items:center;justify-content:center;gap:8px">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824zm-3.423-14.416c-6.627 0-12 5.373-12 12s5.373 12 12 12 12-5.373 12-12-5.373-12-12-12zm.029 18.88c-1.161 0-2.305-.292-3.318-.844l-3.677.964.984-3.595c-.607-1.052-.927-2.246-.926-3.468.001-3.825 3.113-6.937 6.937-6.937 1.856.001 3.598.723 4.907 2.034 1.31 1.311 2.031 3.054 2.03 4.908-.001 3.825-3.113 6.938-6.937 6.938z"/></svg>
-      <span>Send WhatsApp Verification Code</span>
-    </button>
-    <div id="otpBox" style="display:none;margin-top:12px;border-top:1px solid #eee;padding-top:12px">
-      <div id="otpHint" style="font-size:13px;color:#075e54;font-weight:bold;margin-bottom:8px"></div>
-      <input type="number" class="login-input" id="otpInput" placeholder="Enter 6-digit code..." onkeydown="if(event.key==='Enter')verifyAndLogin()">
-      <button type="button" class="login-btn" id="loginBtn" onclick="verifyAndLogin()">✅ Verify & Enter Chat</button>
+
+    <!-- المرحلة 1: إدخال رقم الموبايل -->
+    <div id="step1Phone">
+      <p class="login-sub">Step 1: Enter your phone number to receive a WhatsApp code</p>
+      <input type="tel" class="login-input" id="phoneInput" placeholder="Phone Number (e.g. 01158450854)..." maxlength="15" onkeydown="if(event.key==='Enter')sendWhatsAppOTP()">
+      <button type="button" class="login-btn wa-btn" id="sendOtpBtn" onclick="sendWhatsAppOTP()" style="display:flex;align-items:center;justify-content:center;gap:8px">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824zm-3.423-14.416c-6.627 0-12 5.373-12 12s5.373 12 12 12 12-5.373 12-12-5.373-12-12-12zm.029 18.88c-1.161 0-2.305-.292-3.318-.844l-3.677.964.984-3.595c-.607-1.052-.927-2.246-.926-3.468.001-3.825 3.113-6.937 6.937-6.937 1.856.001 3.598.723 4.907 2.034 1.31 1.311 2.031 3.054 2.03 4.908-.001 3.825-3.113 6.938-6.937 6.938z"/></svg>
+        <span>Send WhatsApp Code</span>
+      </button>
+    </div>
+
+    <!-- المرحلة 2: إدخال كود التحقق -->
+    <div id="step2Otp" style="display:none">
+      <p class="login-sub">Step 2: Enter the 6-digit code sent to your WhatsApp</p>
+      <div id="otpHint" style="font-size:13px;color:#075e54;font-weight:bold;margin-bottom:10px"></div>
+      <input type="number" class="login-input" id="otpInput" placeholder="Enter 6-digit code..." onkeydown="if(event.key==='Enter')verifyOTP()">
+      <button type="button" class="login-btn" onclick="verifyOTP()">Verify Code ➔</button>
+      <button type="button" onclick="resetLoginSteps()" style="background:transparent;border:none;color:#666;font-size:12px;margin-top:10px;cursor:pointer;text-decoration:underline">Change Phone Number</button>
+    </div>
+
+    <!-- المرحلة 3: إدخال الاسم والرقم السري -->
+    <div id="step3Account" style="display:none">
+      <p class="login-sub">Step 3: Create or enter your Username & Password</p>
+      <input type="text" class="login-input" id="loginInput" placeholder="Username...">
+      <input type="password" class="login-input" id="passInput" placeholder="Password..." onkeydown="if(event.key==='Enter')completeLogin()">
+      <button type="button" class="login-btn" id="loginBtn" onclick="completeLogin()">✅ Start Chat</button>
     </div>
   </div>
 </div>
@@ -179,19 +193,23 @@ function playBeep() {
   } catch(e) {}
 }
 
-function sendWhatsAppOTP() {
-  const v = document.getElementById("loginInput").value.trim();
-  const ph = normPhone(document.getElementById("phoneInput").value.trim());
-  const p = document.getElementById("passInput").value.trim();
+function resetLoginSteps() {
+  document.getElementById("step1Phone").style.display = "block";
+  document.getElementById("step2Otp").style.display = "none";
+  document.getElementById("step3Account").style.display = "none";
+}
 
-  if (!v || !ph || ph.length < 10 || !p) {
-    alert("Please enter a valid Username, Phone Number, and Password first.");
+function sendWhatsAppOTP() {
+  const ph = normPhone(document.getElementById("phoneInput").value.trim());
+  if (!ph || ph.length < 10) {
+    alert("Please enter a valid 11-digit phone number first.");
     return;
   }
 
   generatedOTP = String(Math.floor(100000 + Math.random() * 900000));
-  document.getElementById("otpBox").style.display = "block";
-  document.getElementById("otpHint").innerHTML = `Your verification code: <span style="background:#dcf8c6;padding:2px 8px;border-radius:6px;font-size:16px">${generatedOTP}</span>`;
+  document.getElementById("step1Phone").style.display = "none";
+  document.getElementById("step2Otp").style.display = "block";
+  document.getElementById("otpHint").innerHTML = `Verification Code: <span style="background:#dcf8c6;padding:2px 8px;border-radius:6px;font-size:16px">${generatedOTP}</span>`;
 
   const waNumber = ph.startsWith("0") ? "2" + ph : ph;
   const msgText = encodeURIComponent(`Your Hossam IT Chat verification code is: ${generatedOTP}`);
@@ -201,13 +219,15 @@ function sendWhatsAppOTP() {
   a.click();
 }
 
-async function verifyAndLogin() {
+function verifyOTP() {
   const code = document.getElementById("otpInput").value.trim();
   if (!generatedOTP || code !== generatedOTP) {
-    alert("❌ كود التأكيد غير صحيح! تأكد من الكود المرسل على واتساب.");
+    alert("❌ Invalid verification code! Please check the code and try again.");
     return;
   }
-  await completeLogin();
+  document.getElementById("step2Otp").style.display = "none";
+  document.getElementById("step3Account").style.display = "block";
+  document.getElementById("loginInput").focus();
 }
 
 async function completeLogin(autoPartner = "") {
