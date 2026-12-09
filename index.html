@@ -1438,6 +1438,36 @@ async function openPartnerProfile() {
 
   modal.style.display = "flex";
 }
+async function openPartnerProfile() {
+  const menu = document.getElementById("dropdownMenu");
+  if (menu) menu.style.display = "none";
+
+  const modal = document.getElementById("partnerProfileModal");
+  if (!modal) return;
+
+  const pPh = normPhone(partner);
+  let pObj = usersMap[pPh] || {};
+
+  try {
+    const r = await fetch(`${USERS_URL}?phone=eq.${encodeURIComponent(pPh)}&select=name,phone,avatar`, { headers: HEADERS, cache: "no-store" });
+    if (r.ok) {
+      const d = await r.json();
+      if (d.length > 0) {
+        pObj = d[0];
+        usersMap[pPh] = d[0];
+      }
+    }
+  } catch(e) {}
+
+  const realName = (pObj.name && pObj.name !== pPh) ? pObj.name : partner;
+  document.getElementById("ppModalTitle").innerText = isEn() ? "👤 Contact Info" : "👤 الملف الشخصي";
+  document.getElementById("ppName").innerText = realName;
+  document.getElementById("ppPhone").innerText = "📱 " + pPh;
+  document.getElementById("ppMediaBtn").innerText = isEn() ? "🖼️ Shared Media" : "🖼️ الوسائط المشتركة";
+  setAvatarEl(document.getElementById("ppAvatar"), realName, pObj.avatar || partnerAvatar);
+
+  modal.style.display = "flex";
+}
 
 </script>
 </body>
