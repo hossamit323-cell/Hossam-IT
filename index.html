@@ -242,18 +242,19 @@ body.dark #contactsScreen { background: #0b141a !important; }
   </div>
 </div>
 
-<div class="modal-overlay" id="partnerProfileModal" style="z-index:1850">
-  <div class="modal-box" style="max-width:340px;text-align:center">
+<div class="modal-overlay" id="partnerProfileModal" style="z-index:2500" onclick="this.style.display='none'">
+  <div class="modal-box" style="max-width:340px;text-align:center" onclick="event.stopPropagation()">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:15px">
       <span id="ppModalTitle" style="font-weight:bold;font-size:16px">👤 الملف الشخصي</span>
       <button type="button" onclick="document.getElementById('partnerProfileModal').style.display='none'" style="background:transparent;border:none;font-size:18px;cursor:pointer">✖</button>
     </div>
-    <div class="avatar" id="ppAvatar" style="width:90px;height:90px;font-size:34px;margin:0 auto 12px">?</div>
+    <div class="avatar" id="ppAvatar" style="width:95px;height:95px;font-size:36px;margin:0 auto 12px">?</div>
     <div id="ppName" style="font-weight:bold;font-size:19px;margin-bottom:6px"></div>
     <div id="ppPhone" style="font-size:14px;color:#075e54;font-weight:bold;direction:ltr;margin-bottom:16px"></div>
     <button type="button" class="login-btn" id="ppMediaBtn" onclick="document.getElementById('partnerProfileModal').style.display='none';openMedia()" style="background:#128c7e;margin-bottom:8px">🖼️ الوسائط المشتركة</button>
   </div>
 </div>
+
 
 <div class="modal-overlay" id="msgActionModal" style="z-index:1900" onclick="this.style.display='none'">
   <div class="modal-box" style="max-width:260px;text-align:center;padding:12px" onclick="event.stopPropagation()">
@@ -1394,6 +1395,37 @@ window.addEventListener("load", () => {
     showContacts();
   }
 });
+async function openPartnerProfile() {
+  const menu = document.getElementById("dropdownMenu");
+  if (menu) menu.style.display = "none";
+
+  const modal = document.getElementById("partnerProfileModal");
+  if (!modal) return;
+
+  const pPh = normPhone(partner);
+  let pObj = usersMap[pPh] || {};
+
+  // جلب أحدث صورة واسم للطرف الآخر من قاعدة البيانات مباشرة
+  try {
+    const r = await fetch(`${USERS_URL}?phone=eq.${encodeURIComponent(pPh)}&select=name,phone,avatar`, { headers: HEADERS, cache: "no-store" });
+    if (r.ok) {
+      const d = await r.json();
+      if (d.length > 0) {
+        pObj = d[0];
+        usersMap[pPh] = d[0];
+      }
+    }
+  } catch(e) {}
+
+  const realName = (pObj.name && pObj.name !== pPh) ? pObj.name : partner;
+  document.getElementById("ppModalTitle").innerText = isEn() ? "👤 Contact Info" : "👤 الملف الشخصي";
+  document.getElementById("ppName").innerText = realName;
+  document.getElementById("ppPhone").innerText = "📱 " + pPh;
+  document.getElementById("ppMediaBtn").innerText = isEn() ? "🖼️ Shared Media" : "🖼️ الوسائط المشتركة";
+  setAvatarEl(document.getElementById("ppAvatar"), realName, pObj.avatar || partnerAvatar);
+
+  modal.style.display = "flex";
+}
 
 </script>
 </body>
