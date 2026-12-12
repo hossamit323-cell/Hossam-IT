@@ -1954,12 +1954,14 @@ function watchOutgoingCall(callId) {
   }, 2000);
 }
 
-// فحص المكالمات الواردة تلقائياً كل 3 ثوانٍ
+// فحص المكالمات الواردة تلقائياً كل 2.5 ثانية
 setInterval(async () => {
-  if (!user || activeCallId) return;
+  if (activeCallId) return;
+  const currentPhone = (typeof myPhone !== "undefined" && myPhone) ? myPhone : (localStorage.getItem("h_phone") || user || "");
+  const myDigits = String(currentPhone).replace(/\D/g, "").slice(-10);
+  if (myDigits.length < 8) return;
+
   try {
-    const myDigits = String(user).replace(/\D/g, "").slice(-10);
-    if (!myDigits) return;
     const r = await fetch(`${CALLS_URL}?status=eq.ringing&order=id.desc&limit=10`, { headers: HEADERS, cache: "no-store" });
     if (!r.ok) return;
     const list = await r.json();
@@ -1968,6 +1970,7 @@ setInterval(async () => {
       const calDigits = String(c.caller || "").replace(/\D/g, "").slice(-10);
       return recDigits === myDigits && calDigits !== myDigits;
     });
+
     if (inc) {
       activeCallId = inc.id;
       window._incomingCallObj = inc;
@@ -1981,12 +1984,17 @@ setInterval(async () => {
       document.getElementById("acceptCallBtn").style.display = "inline-block";
       document.getElementById("videoArea").style.display = inc.call_type === "video" ? "block" : "none";
       setAvatarEl(document.getElementById("callAvatar"), cName, cObj.avatar);
-      document.getElementById("callScreenModal").style.display = "flex";
+
+      const modal = document.getElementById("callScreenModal");
+      modal.style.setProperty("display", "flex", "important");
+      modal.style.setProperty("z-index", "99999", "important");
+
       if (typeof startRingTone === "function") startRingTone(true);
       if (typeof triggerWebViewSound === "function") triggerWebViewSound();
     }
   } catch(e) {}
 }, 2500);
+
 
 
 async function acceptIncomingCall() {
@@ -2064,7 +2072,8 @@ async function endCurrentCall(fromRemote = false) {
   if (peerConn) { peerConn.close(); peerConn = null; }
   activeCallId = null;
   window._incomingCallObj = null;
-  document.getElementById("callScreenModal").style.display = "none";
+  document.getElementById("callScreenModal").style.setProperty("display", "none", "important");
+
 }
 
 async function loadCallsHistory() {
