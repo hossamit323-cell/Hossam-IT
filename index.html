@@ -1876,18 +1876,26 @@ async function startCall(type) {
   document.getElementById("callScreenModal").style.display = "flex";
 
   try {
-    try {
-  localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: type === "video" });
-} catch (e1) {
-  localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
-  type = "audio";
-  document.getElementById("videoArea").style.display = "none";
-}
-
-    if (type === "video") document.getElementById("localVideo").srcObject = localStream;
+      localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: type === "video" });
+    } catch (e1) {
+      try {
+        localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+        type = "audio";
+        document.getElementById("videoArea").style.display = "none";
+      } catch (e2) {
+        localStream = null;
+      }
+    }
+    if (type === "video" && localStream) document.getElementById("localVideo").srcObject = localStream;
 
     peerConn = new RTCPeerConnection(RTC_CFG);
-    localStream.getTracks().forEach(track => peerConn.addTrack(track, localStream));
+    if (localStream) {
+      localStream.getTracks().forEach(track => peerConn.addTrack(track, localStream));
+    } else {
+      peerConn.addTransceiver("audio", { direction: "recvonly" });
+      if (type === "video") peerConn.addTransceiver("video", { direction: "recvonly" });
+    }
+
     peerConn.ontrack = (ev) => {
       if (type === "video") document.getElementById("remoteVideo").srcObject = ev.streams[0];
       else document.getElementById("remoteAudio").srcObject = ev.streams[0];
