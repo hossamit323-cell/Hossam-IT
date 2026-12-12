@@ -1860,8 +1860,7 @@ let activeCallId = null;
 let callPollTimer = null;
 let isCallMuted = false;
 
-const RTC_CFG = { iceServers: [{ urls: ["stun", "https://google.com"].join(":") }] };
-
+const RTC_CFG = { iceServers: [] };
 
 async function startCall(type) {
   if (!partner || !user) return;
@@ -1923,7 +1922,7 @@ async function startCall(type) {
   alert("سبب توقف المكالمة: " + (err.name || "") + " - " + (err.message || err));
   endCurrentCall();
 }
-
+}
 
 function watchOutgoingCall(callId) {
   clearInterval(callPollTimer);
