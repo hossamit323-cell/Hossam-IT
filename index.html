@@ -1862,6 +1862,7 @@ let isCallMuted = false;
 
 const RTC_CFG = { iceServers: [{ urls: "stun:https://google.com" }, { urls: "stun:https://google.com" }] };
 
+
 async function startCall(type) {
   if (!partner || !user) return;
   const targetPh = normPhone(partner);
