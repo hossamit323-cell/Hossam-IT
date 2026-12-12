@@ -1920,11 +1920,95 @@ setInterval(async () => {
     }
   } catch(e) {}
 }, 3000);
-
 async function acceptIncomingCall() {
   const inc = window._incomingCallObj;
   if (!inc) return;
   document.getElementById("acceptCallBtn").style.display = "none";
+  document.getElementById("callStateText").innerText = isEn() ? "🟢 Connected" : "🟢 متصل الآن";
+
+  try {
+    const isVid = inc.call_type === "video";
+    localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: isVid });
+    if (isVid) document.getElementById("localVideo").srcObject = localStream;
+
+    peerConn = new RTCPeerConnection(RTC_CFG);
+    localStream.getTracks().forEach(track => peerConn.addTrack(track, localStream));
+    peerConn.ontrack = (ev) => {
+      if (isVid) document.getElementById("remoteVideo").srcObject = ev.streams[0];
+      else document.getElementById("remoteAudio").srcObject = ev.streams[0];
+    };
+
+    await peerConn.setRemoteDescription(new RTCSessionDescription(JSON.parse(inc.offer)));
+    const answer = await peerConn.createAnswer();
+    await peerConn.setLocalDescription(answer);
+    await new Promise(res => setTimeout(res, 1200));
+
+    await fetch(`${CALLS_URL}?id=eq.${inc.id}`, {
+      method: "PATCH", headers: HEADERS,
+      body: JSON.stringify({ status: "answered", answer: JSON.stringify(peerConn.localDescription) })
+    });
+    watchOutgoingCall(inc.id);
+  } catch (err) {
+    alert(isEn() ? "Microphone/Camera permission required!" : "يرجى السماح بصلاحية الميكروفون والكاميرا!");
+    endCurrentCall();
+  }
+}
+
+function toggleCallMute() {
+  if (!localStream) return;
+  isCallMuted = !isCallMuted;
+  localStream.getAudioTracks().forEach(t => t.enabled = !isCallMuted);
+  document.getElementById("muteCallBtn").style.background = isCallMuted ? "#d9534f" : "#2a3942";
+}
+
+async function endCurrentCall(fromRemote = false) {
+  clearInterval(callPollTimer);
+  if (activeCallId && !fromRemote) {
+    fetch(`${CALLS_URL}?id=eq.${activeCallId}`, { method: "PATCH", headers: HEADERS, body: JSON.stringify({ status: "ended" }) }).catch(() => {});
+  }
+  if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
+  if (peerConn) { peerConn.close(); peerConn = null; }
+  activeCallId = null;
+  window._incomingCallObj = null;
+  document.getElementById("callScreenModal").style.display = "none";
+}
+
+async function loadCallsHistory() {
+  const box = document.getElementById("callsHistoryContainer");
+  box.innerHTML = `<p style="text-align:center;color:#777">${isEn() ? "Loading call log..." : "جاري تحميل سجل المكالمات..."}</p>`;
+  const me = normPhone(user);
+  try {
+    const r = await fetch(`${CALLS_URL}?or=(caller.eq.${encodeURIComponent(me)},receiver.eq.${encodeURIComponent(me)})&order=created_at.desc&limit=30`, { headers: HEADERS, cache: "no-store" });
+    if (!r.ok) return;
+    const list = await r.json();
+    box.innerHTML = "";
+    if (list.length === 0) {
+      box.innerHTML = `<p style="text-align:center;color:#777;font-size:13px">${isEn() ? "No calls yet." : "لا يوجد سجل مكالمات بعد."}</p>`;
+      return;
+    }
+    list.forEach(c => {
+      const isOut = normPhone(c.caller) === me;
+      const otherPh = isOut ? normPhone(c.receiver) : normPhone(c.caller);
+      const uObj = usersMap[otherPh] || {};
+      const dispName = (uObj.name && uObj.name !== otherPh) ? uObj.name : otherPh;
+      const dt = new Date(c.created_at);
+      const timeStr = dt.getHours().toString().padStart(2, "0") + ":" + dt.getMinutes().toString().padStart(2, "0");
+
+      const row = document.createElement("div");
+      row.className = "contact-item";
+      row.style.justifyContent = "space-between";
+      row.innerHTML = `
+        <div>
+          <div style="font-weight:bold">${dispName}</div>
+          <div style="font-size:12px;color:${isOut ? '#25d366' : '#0088cc'}">${isOut ? '↗️ صادرة' : '↙️ واردة'} (${c.call_type === 'video' ? '📹 فيديو' : '📞 صوت'}) • ${timeStr}</div>
+        </div>
+        <button type="button" onclick="openPrivateChat('${otherPh}');setTimeout(()=>startCall('${c.call_type}'),400)" style="background:#075e54;color:#fff;border:none;border-radius:50%;width:38px;height:38px;cursor:pointer">${c.call_type === 'video' ? '📹' : '📞'}</button>
+      `;
+      box.appendChild(row);
+    });
+  } catch(e) {}
+}
+
 // 1. دعم زر الرجوع في الهاتف (Android Back Button) للخروج من المحادثة
 const _origOpenPrivateChat = openPrivateChat;
 openPrivateChat = function(target) {
