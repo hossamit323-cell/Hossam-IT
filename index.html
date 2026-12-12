@@ -1958,12 +1958,12 @@ function watchOutgoingCall(callId) {
 setInterval(async () => {
   if (!user || activeCallId) return;
   try {
-    const since = new Date(Date.now() - 45000).toISOString();
-    const r = await fetch(`${CALLS_URL}?receiver=eq.${encodeURIComponent(normPhone(user))}&status=eq.ringing&created_at=gte.${encodeURIComponent(since)}&order=id.desc&limit=1`, { headers: HEADERS, cache: "no-store" });
+    const myLast10 = normPhone(user).slice(-10);
+    const r = await fetch(`${CALLS_URL}?status=eq.ringing&order=id.desc&limit=5`, { headers: HEADERS, cache: "no-store" });
     if (!r.ok) return;
-    const d = await r.json();
-    if (d.length > 0) {
-      const inc = d[0];
+    const list = await r.json();
+    const inc = list.find(c => normPhone(c.receiver).slice(-10) === myLast10 && normPhone(c.caller).slice(-10) !== myLast10);
+    if (inc) {
       activeCallId = inc.id;
       window._incomingCallObj = inc;
       const cObj = usersMap[normPhone(inc.caller)] || {};
@@ -1977,10 +1977,12 @@ setInterval(async () => {
       document.getElementById("videoArea").style.display = inc.call_type === "video" ? "block" : "none";
       setAvatarEl(document.getElementById("callAvatar"), cName, cObj.avatar);
       document.getElementById("callScreenModal").style.display = "flex";
+      if (typeof startRingTone === "function") startRingTone(true);
       if (typeof triggerWebViewSound === "function") triggerWebViewSound();
     }
   } catch(e) {}
 }, 3000);
+
 async function acceptIncomingCall() {
   const inc = window._incomingCallObj;
   if (!inc) return;
