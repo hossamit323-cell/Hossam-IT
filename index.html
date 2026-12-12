@@ -107,6 +107,28 @@ body.dark .bottom-nav{background:#0b141a;border-top-color:#222d34}
 body.dark .nav-tab{color:#8696a0}
 body.dark .nav-tab.active{color:#e9edef}
 body.dark .nav-tab.active .nav-pill{background:#103529;color:#25d366}
+html, body {
+  display: flex !important;
+  flex-direction: column !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+}
+body > .header {
+  width: 100% !important;
+  flex-shrink: 0 !important;
+}
+body > .chat-box {
+  width: 100% !important;
+  flex: 1 !important;
+  overflow-y: auto !important;
+}
+body > .input-area {
+  width: 100% !important;
+  flex-shrink: 0 !important;
+}
 
 </style>
 </head>
@@ -180,7 +202,6 @@ body.dark .nav-tab.active .nav-pill{background:#103529;color:#25d366}
     </button>
   </div>
 </div>
->
 
   <!-- نافذة جهات الاتصال -->
   <div class="modal-overlay" id="phonebookModal" style="z-index:1700">
@@ -1904,7 +1925,6 @@ async function acceptIncomingCall() {
   const inc = window._incomingCallObj;
   if (!inc) return;
   document.getElementById("acceptCallBtn").style.display = "none";
-}
 // 1. دعم زر الرجوع في الهاتف (Android Back Button) للخروج من المحادثة
 const _origOpenPrivateChat = openPrivateChat;
 openPrivateChat = function(target) {
