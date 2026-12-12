@@ -1860,7 +1860,8 @@ let activeCallId = null;
 let callPollTimer = null;
 let isCallMuted = false;
 
-const RTC_CFG = { iceServers: [] };
+const RTC_CFG = { iceServers: [{ urls: ["stun", "https://google.com"].join(":") }] };
+
 
 async function startCall(type) {
   if (!partner || !user) return;
