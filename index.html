@@ -1042,11 +1042,31 @@ function draw(q = "") {
       a.onclick = e => e.stopPropagation();
       d.appendChild(a);
     }
-    if (m.t) {
-      const t = document.createElement("div");
-      t.innerText = m.t;
-      d.appendChild(t);
+        if (m.t) {
+      const tx = document.createElement("div");
+      const replyMatch = m.t.match(/^↪️ \[([^:]+): ([^\]]+)\]\n([\s\S]*)$/);
+      if (replyMatch) {
+        const qBox = document.createElement("div");
+        qBox.style.cssText = "background:rgba(0,0,0,0.06);border-inline-start:3px solid #25d366;border-radius:6px;padding:4px 8px;margin-bottom:5px;font-size:12px";
+        const qName = document.createElement("div");
+        qName.style.cssText = "font-weight:bold;color:#075e54;margin-bottom:2px";
+        qName.innerText = replyMatch[1];
+        const qTxt = document.createElement("div");
+        qTxt.style.cssText = "color:#555;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px";
+        qTxt.innerText = replyMatch[2];
+        qBox.appendChild(qName);
+        qBox.appendChild(qTxt);
+        tx.appendChild(qBox);
+
+        const bodyTxt = document.createElement("div");
+        bodyTxt.innerText = replyMatch[3];
+        tx.appendChild(bodyTxt);
+      } else {
+        tx.innerText = m.t;
+      }
+      d.appendChild(tx);
     }
+
     const tm = document.createElement("span");
     tm.className = "msg-time";
         const tickHtml = me ? `<span class="ticks ${m.seen ? 'read' : 'delivered'}">✓✓</span>` : "";
