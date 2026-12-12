@@ -1906,17 +1906,29 @@ async function startCall(type) {
     await peerConn.setLocalDescription(offer);
     await new Promise(res => setTimeout(res, 1200));
 
-    const res = await fetch(CALLS_URL, {
+       const res = await fetch(CALLS_URL, {
       method: "POST",
       headers: { ...HEADERS, "Prefer": "return=representation" },
-      body: JSON.stringify({ caller: normPhone(user), receiver: targetPh, call_type: type, status: "ringing", offer: JSON.stringify(peerConn.localDescription) })
+      body: JSON.stringify({
+        caller: normPhone(user),
+        receiver: targetPh,
+        call_type: type,
+        status: "ringing",
+        offer: JSON.stringify(peerConn.localDescription)
+      })
     });
-    if (res.ok) {
-      const created = await res.json();
-      if (created.length > 0) {
-        activeCallId = created[0].id;
-        watchOutgoingCall(activeCallId);
-      }
+    if (!res.ok) {
+      const errTxt = await res.text();
+      alert("خطأ في إرسال المكالمة لقاعدة البيانات: " + res.status + " - " + errTxt);
+      endCurrentCall();
+      return;
+    }
+    const created = await res.json();
+    if (created.length > 0) {
+      activeCallId = created[0].id;
+      watchOutgoingCall(activeCallId);
+    }
+
     }
   } catch (err) {
   alert("سبب توقف المكالمة: " + (err.name || "") + " - " + (err.message || err));
