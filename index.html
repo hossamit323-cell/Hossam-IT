@@ -1923,10 +1923,6 @@ async function startCall(type) {
   endCurrentCall();
 }
 
-    endCurrentCall();
-  }
-}
-
 function watchOutgoingCall(callId) {
   clearInterval(callPollTimer);
   callPollTimer = setInterval(async () => {
