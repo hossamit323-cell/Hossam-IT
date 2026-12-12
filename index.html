@@ -129,8 +129,43 @@ body > .input-area {
   width: 100% !important;
   flex-shrink: 0 !important;
 }
-
+<style>
+  html, body {
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100vw !important;
+    height: 100dvh !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+  }
+  body > .header {
+    width: 100% !important;
+    flex-shrink: 0 !important;
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+  }
+  body > .chat-box {
+    width: 100% !important;
+    flex: 1 !important;
+    overflow-y: auto !important;
+  }
+  body > .input-area {
+    width: 100% !important;
+    flex-shrink: 0 !important;
+  }
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.55);
+    align-items: center;
+    justify-content: center;
+    z-index: 2000;
+  }
 </style>
+
 </head>
 <body>
 <div class="login-screen" id="loginScreen" dir="ltr">
@@ -259,8 +294,7 @@ body > .input-area {
       <div class="status" id="chatStatus">🔒 محادثة خاصة مشفرة</div>
     </div>
   </div>
-   <div class="header-actions">
-    <button type="button" class="h-btn dots-btn" onclick="toggleDots(event)">⋮</button>
+  
        <div class="header-actions">
     <button type="button" class="h-btn" title="مكالمة فيديو" onclick="startCall('video')">📹</button>
     <button type="button" class="h-btn" title="مكالمة صوتية" onclick="startCall('audio')">📞</button>
