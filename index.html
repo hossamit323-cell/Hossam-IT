@@ -1920,10 +1920,10 @@ async function startCall(type) {
       }
     }
   } catch (err) {
-  alert("Call Error: " + (err.name || "") + " - " + (err.message || err));
-  }
+  alert("سبب توقف المكالمة: " + (err.name || "") + " - " + (err.message || err));
   endCurrentCall();
 }
+
 
 function watchOutgoingCall(callId) {
   clearInterval(callPollTimer);
