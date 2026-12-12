@@ -1904,6 +1904,59 @@ async function acceptIncomingCall() {
   const inc = window._incomingCallObj;
   if (!inc) return;
   document.getElementById("acceptCallBtn").style.display = "none";
+}
+// 1. دعم زر الرجوع في الهاتف (Android Back Button) للخروج من المحادثة
+const _origOpenPrivateChat = openPrivateChat;
+openPrivateChat = function(target) {
+  _origOpenPrivateChat(target);
+  try {
+    if (!history.state || !history.state.inChat) {
+      history.pushState({ inChat: true }, "");
+    }
+  } catch(e) {}
+};
+
+window.addEventListener("popstate", () => {
+  // إغلاق أي نافذة منبثقة مفتوحة أولاً
+  const openModals = Array.from(document.querySelectorAll(".modal-overlay")).filter(m => m.style.display === "flex");
+  if (openModals.length > 0) {
+    openModals.forEach(m => m.style.display = "none");
+    return;
+  }
+  // الرجوع لقائمة المحادثات إذا كان المستخدم داخل محادثة
+  if (partner) {
+    showContacts();
+  }
+});
+
+// 2. دعم السحب من حافة الشاشة (Swipe Back) للرجوع لقائمة المحادثات
+let swipeStartX = 0, swipeStartY = 0;
+
+document.addEventListener("touchstart", (e) => {
+  if (e.touches.length === 1) {
+    swipeStartX = e.touches[0].clientX;
+    swipeStartY = e.touches[0].clientY;
+  }
+}, { passive: true });
+
+document.addEventListener("touchend", (e) => {
+  if (!partner || e.changedTouches.length !== 1) return;
+  const dx = e.changedTouches[0].clientX - swipeStartX;
+  const dy = Math.abs(e.changedTouches[0].clientY - swipeStartY);
+  const screenW = window.innerWidth;
+
+  // السحب من الحافة اليسرى لليمين (أو من الحافة اليمنى لليسار في العربية) لمسافة تتجاوز 90 بكسل
+  const fromLeftEdge = swipeStartX < 45 && dx > 90;
+  const fromRightEdge = swipeStartX > (screenW - 45) && dx < -90;
+
+  if ((fromLeftEdge || fromRightEdge) && dy < 60) {
+    if (history.state && history.state.inChat) {
+      history.back();
+    } else {
+      showContacts();
+    }
+  }
+}, { passive: true });
 
 </script>
 </body>
