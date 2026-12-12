@@ -1876,6 +1876,7 @@ async function startCall(type) {
   document.getElementById("callScreenModal").style.display = "flex";
 
   try {
+         try {
       localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: type === "video" });
     } catch (e1) {
       try {
