@@ -429,7 +429,7 @@ body > .input-area {
 </div>
 
 <!-- شاشة المكالمات الصوتية والفيديو الحية -->
-<div class="modal-overlay" id="callScreenModal" style="z-index:2800;background:#0b141a">
+<div class="modal-overlay" id="callScreenModal" style="z-index:99999;background:#0b141a">
   <div style="width:100%;max-width:440px;height:92vh;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:24px;color:#fff;text-align:center">
     <div style="margin-top:20px">
       <div class="avatar" id="callAvatar" style="width:90px;height:90px;font-size:36px;margin:0 auto 12px">?</div>
@@ -1958,11 +1958,16 @@ function watchOutgoingCall(callId) {
 setInterval(async () => {
   if (!user || activeCallId) return;
   try {
-    const myLast10 = normPhone(user).slice(-10);
-    const r = await fetch(`${CALLS_URL}?status=eq.ringing&order=id.desc&limit=5`, { headers: HEADERS, cache: "no-store" });
+    const myDigits = String(user).replace(/\D/g, "").slice(-10);
+    if (!myDigits) return;
+    const r = await fetch(`${CALLS_URL}?status=eq.ringing&order=id.desc&limit=10`, { headers: HEADERS, cache: "no-store" });
     if (!r.ok) return;
     const list = await r.json();
-    const inc = list.find(c => normPhone(c.receiver).slice(-10) === myLast10 && normPhone(c.caller).slice(-10) !== myLast10);
+    const inc = list.find(c => {
+      const recDigits = String(c.receiver || "").replace(/\D/g, "").slice(-10);
+      const calDigits = String(c.caller || "").replace(/\D/g, "").slice(-10);
+      return recDigits === myDigits && calDigits !== myDigits;
+    });
     if (inc) {
       activeCallId = inc.id;
       window._incomingCallObj = inc;
@@ -1981,7 +1986,8 @@ setInterval(async () => {
       if (typeof triggerWebViewSound === "function") triggerWebViewSound();
     }
   } catch(e) {}
-}, 3000);
+}, 2500);
+
 
 async function acceptIncomingCall() {
   const inc = window._incomingCallObj;
