@@ -1919,7 +1919,11 @@ async function startCall(type) {
       }
     }
   } catch (err) {
-    alert(isEn() ? "Please allow Microphone/Camera permission!" : "يرجى السماح بصلاحية الميكروفون والكاميرا لإجراء المكالمة!");
+    } catch (err) {
+  alert("Call Error: " + (err.name || "") + " - " + (err.message || err));
+  endCurrentCall();
+}
+
     endCurrentCall();
   }
 }
