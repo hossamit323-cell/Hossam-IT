@@ -1876,7 +1876,14 @@ async function startCall(type) {
   document.getElementById("callScreenModal").style.display = "flex";
 
   try {
-    localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: type === "video" });
+    try {
+  localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: type === "video" });
+} catch (e1) {
+  localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+  type = "audio";
+  document.getElementById("videoArea").style.display = "none";
+}
+
     if (type === "video") document.getElementById("localVideo").srcObject = localStream;
 
     peerConn = new RTCPeerConnection(RTC_CFG);
