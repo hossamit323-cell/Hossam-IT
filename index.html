@@ -1957,18 +1957,30 @@ function watchOutgoingCall(callId) {
 // فحص المكالمات الواردة تلقائياً كل 2.5 ثانية
 setInterval(async () => {
   if (activeCallId) return;
-  const currentPhone = (typeof myPhone !== "undefined" && myPhone) ? myPhone : (localStorage.getItem("h_phone") || user || "");
-  const myDigits = String(currentPhone).replace(/\D/g, "").slice(-10);
-  if (myDigits.length < 8) return;
+  const mePhone = String(localStorage.getItem("h_phone") || (typeof myPhone !== "undefined" ? myPhone : "") || user || "").trim();
+  const meName = String(localStorage.getItem("h_name") || user || "").trim();
+  const myDigits = mePhone.replace(/\D/g, "").slice(-10);
+
+  if (!mePhone && !meName) return;
 
   try {
-    const r = await fetch(`${CALLS_URL}?status=eq.ringing&order=id.desc&limit=10`, { headers: HEADERS, cache: "no-store" });
+    const r = await fetch(`${CALLS_URL}?status=eq.ringing&order=id.desc&limit=5`, { headers: HEADERS, cache: "no-store" });
     if (!r.ok) return;
     const list = await r.json();
+
     const inc = list.find(c => {
-      const recDigits = String(c.receiver || "").replace(/\D/g, "").slice(-10);
-      const calDigits = String(c.caller || "").replace(/\D/g, "").slice(-10);
-      return recDigits === myDigits && calDigits !== myDigits;
+      const recRaw = String(c.receiver || "").trim();
+      const calRaw = String(c.caller || "").trim();
+      const recDigits = recRaw.replace(/\D/g, "").slice(-10);
+      const calDigits = calRaw.replace(/\D/g, "").slice(-10);
+
+      // تجاهل المكالمات الصادرة من نفسي
+      if ((myDigits && calDigits === myDigits) || (meName && calRaw === meName)) return false;
+
+      // تطابق بالرقم أو بالاسم
+      const matchPhone = myDigits.length >= 8 && recDigits === myDigits;
+      const matchName = meName && recRaw.toLowerCase() === meName.toLowerCase();
+      return matchPhone || matchName;
     });
 
     if (inc) {
