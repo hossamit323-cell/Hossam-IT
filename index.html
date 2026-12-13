@@ -2225,6 +2225,27 @@ endCurrentCall = async function(fromRemote = false) {
   stopRingTone();
   return _origEndCall(fromRemote);
 };
+// تشخيص سبب عدم رنين الطرف الثاني
+window.debugCalls = async function() {
+  const mePhone = localStorage.getItem("h_phone") || "";
+  const meName = localStorage.getItem("h_name") || "";
+  const uVar = typeof user !== "undefined" ? user : "";
+  try {
+    const r = await fetch(`${CALLS_URL}?order=id.desc&limit=3`, { headers: HEADERS, cache: "no-store" });
+    const status = r.status;
+    const data = await r.json();
+    alert(
+      "بيانات هاتفي:\n" +
+      "user = " + uVar + "\n" +
+      "h_phone = " + mePhone + "\n" +
+      "h_name = " + meName + "\n\n" +
+      "آخر مكالمة في قاعدة البيانات (حالة " + status + "):\n" +
+      JSON.stringify(data[0] || "الجدول فارغ", null, 2)
+    );
+  } catch (e) {
+    alert("خطأ اتصال: " + e.message);
+  }
+};
 
 </script>
 </body>
