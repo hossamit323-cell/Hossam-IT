@@ -2544,8 +2544,290 @@ endCurrentCall = async function(fromRemote = false) {
   }
   return _spOrigEndCall(fromRemote);
 };
+// إيقاف أي صوت طنة/رنين فوراً بمجرد بدء المكالمة أو اتصال الصوت
+setInterval(() => {
+  const stateTxt = (document.getElementById("callStateText")?.innerText || "").toLowerCase();
+  if (stateTxt.includes(":") || stateTxt.includes("connected") || stateTxt.includes("متصل") || !activeCallId) {
+    if (typeof stopRingTone === "function") stopRingTone();
+  }
+}, 500);
+// ===== نظام تحديد أكثر من رسالة (Multi-Select) =====
+let selectedMsgEls = new Set();
+let msgPressTimer = null;
+
+function updateSelectionBar() {
+  const bar = document.getElementById("multiSelectBar");
+  const countEl = document.getElementById("selectedMsgsCount");
+  if (!bar || !countEl) return;
+  if (selectedMsgEls.size > 0) {
+    bar.style.display = "flex";
+    countEl.innerText = selectedMsgEls.size + (isEn() ? " selected" : " محدد");
+  } else {
+    bar.style.display = "none";
+  }
+}
+
+function toggleMsgSelect(el) {
+  if (!el) return;
+  if (selectedMsgEls.has(el)) {
+    selectedMsgEls.delete(el);
+    el.style.outline = "";
+    el.style.filter = "";
+  } else {
+    selectedMsgEls.add(el);
+    el.style.outline = "2px solid #25d366";
+    el.style.filter = "brightness(0.92)";
+  }
+  updateSelectionBar();
+}
+
+function clearMsgSelection() {
+  selectedMsgEls.forEach(el => {
+    el.style.outline = "";
+    el.style.filter = "";
+  });
+  selectedMsgEls.clear();
+  updateSelectionBar();
+}
+
+function copySelectedMsgs() {
+  if (selectedMsgEls.size === 0) return;
+  const texts = Array.from(selectedMsgEls).map(el => el.innerText.trim()).filter(Boolean);
+  const fullText = texts.join("\n\n");
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(fullText).catch(() => {});
+  }
+  clearMsgSelection();
+}
+
+async function deleteSelectedMsgs() {
+  if (selectedMsgEls.size === 0) return;
+  if (!confirm(isEn() ? `Delete ${selectedMsgEls.size} selected messages?` : `هل تريد حذف ${selectedMsgEls.size} رسالة محددة؟`)) return;
+
+  const baseMsgUrl = typeof MESSAGES_URL !== "undefined" ? MESSAGES_URL : (typeof SB_URL !== "undefined" ? SB_URL : "");
+  for (const el of Array.from(selectedMsgEls)) {
+    const msgId = el.dataset.id || el.getAttribute("data-msg-id") || el.id?.replace(/\D/g, "");
+    if (msgId && baseMsgUrl && typeof HEADERS !== "undefined") {
+      try {
+        await fetch(`${baseMsgUrl}?id=eq.${msgId}`, { method: "DELETE", headers: HEADERS });
+      } catch (e) {}
+    }
+    el.remove();
+  }
+  clearMsgSelection();
+}
+
+// تفعيل الضغط المطوّل والنقر المتعدد على فقاعات الرسائل داخل المحادثة
+document.addEventListener("pointerdown", (e) => {
+  const msgEl = e.target.closest("#chatBox > div, .msg, .message, .bubble");
+  if (!msgEl || !document.getElementById("chatBox")?.contains(msgEl)) return;
+  msgPressTimer = setTimeout(() => {
+    toggleMsgSelect(msgEl);
+    msgPressTimer = null;
+  }, 450);
+});
+
+document.addEventListener("pointerup", (e) => {
+  if (msgPressTimer) {
+    clearTimeout(msgPressTimer);
+    msgPressTimer = null;
+    // إذا كان وضع التحديد مفعّلاً بالفعل، أي نقرة سريعة تحدد أو تلغي تحديد الرسالة
+    if (selectedMsgEls.size > 0) {
+      const msgEl = e.target.closest("#chatBox > div, .msg, .message, .bubble");
+      if (msgEl && document.getElementById("chatBox")?.contains(msgEl)) {
+        e.preventDefault();
+        e.stopPropagation();
+        toggleMsgSelect(msgEl);
+      }
+    }
+  }
+}, true);
+
+document.addEventListener("pointermove", () => {
+  if (msgPressTimer) {
+    clearTimeout(msgPressTimer);
+    msgPressTimer = null;
+  }
+});
+// ===== نظام الرسائل المميزة بنجمة (Starred Messages) =====
+function getStarredStorageKey() {
+  const me = String(localStorage.getItem("h_phone") || (typeof user !== "undefined" ? user : "default")).replace(/\D/g, "");
+  return "wc_starred_" + (me || "default");
+}
+
+function getStarredList() {
+  try {
+    return JSON.parse(localStorage.getItem(getStarredStorageKey()) || "[]");
+  } catch (e) {
+    return [];
+  }
+}
+
+function saveStarredList(list) {
+  localStorage.setItem(getStarredStorageKey(), JSON.stringify(list));
+}
+
+function starSelectedMsgs() {
+  if (selectedMsgEls.size === 0) return;
+  const list = getStarredStorageKey() ? getStarredList() : [];
+  const chatPartner = String(typeof partner !== "undefined" ? partner : "");
+  const pObj = (typeof usersMap !== "undefined" && typeof normPhone === "function") ? (usersMap[normPhone(chatPartner)] || {}) : {};
+  const partnerDisp = (pObj.name && pObj.name !== chatPartner) ? pObj.name : chatPartner;
+
+  const now = new Date();
+  const dateStr = now.toLocaleDateString("ar-EG", { year: "numeric", month: "short", day: "numeric" });
+  const timeStr = now.getHours().toString().padStart(2, "0") + ":" + now.getMinutes().toString().padStart(2, "0");
+
+  selectedMsgEls.forEach(el => {
+    const rawText = el.innerText.trim();
+    if (!rawText) return;
+    const isMe = el.classList.contains("me") || el.style.alignSelf === "flex-end" || el.dataset.sender === "me";
+    const senderName = isMe ? (isEn() ? "You" : "أنت") : (partnerDisp || "مستخدم");
+    const msgId = el.dataset.id || el.getAttribute("data-msg-id") || "";
+
+    // إضافة نجمة صغيرة على الرسالة في الشات
+    if (!el.querySelector(".wc-star-badge")) {
+      const badge = document.createElement("span");
+      badge.className = "wc-star-badge";
+      badge.innerText = " ⭐";
+      badge.style.fontSize = "12px";
+      el.appendChild(badge);
+    }
+
+    list.unshift({
+      uid: Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+      msgId: msgId,
+      partner: chatPartner,
+      sender: senderName,
+      text: rawText,
+      date: dateStr,
+      time: timeStr
+    });
+  });
+
+  saveStarredList(list);
+  clearMsgSelection();
+  alert(isEn() ? "Added to Starred Messages ⭐" : "تمت إضافة الرسائل المحددة إلى المميزة بنجمة ⭐");
+}
+
+function openStarredModal() {
+  const menu = document.getElementById("mainDotsMenu");
+  if (menu) menu.style.display = "none";
+
+  const listEl = document.getElementById("starredMsgsList");
+  const list = getStarredList();
+  listEl.innerHTML = "";
+
+  if (list.length === 0) {
+    listEl.innerHTML = `<p style="text-align:center;color:#777;padding:24px 0">${isEn() ? "No starred messages yet." : "لا توجد رسائل مميزة بنجمة بعد."}</p>`;
+  } else {
+    list.forEach((item, idx) => {
+      const card = document.createElement("div");
+      card.style.cssText = "background:#fff;border-radius:12px;padding:10px 12px;box-shadow:0 1px 3px rgba(0,0,0,0.1);cursor:pointer;position:relative";
+
+      card.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:12px;color:#075e54;font-weight:bold">
+          <span>👤 ${item.sender}</span>
+          <span style="color:#888;font-weight:normal">${item.date} • ${item.time} ⭐</span>
+        </div>
+        <div style="font-size:14px;color:#111;white-space:pre-wrap;word-break:break-word;margin-bottom:6px">${item.text}</div>
+        <div style="text-align:left">
+          <button type="button" onclick="removeStarredItem(event, ${idx})" style="background:transparent;border:none;color:#e53935;font-size:12px;cursor:pointer">إزالة النجمة ✖</button>
+        </div>
+      `;
+
+      card.onclick = () => jumpToStarredMsg(item);
+      listEl.appendChild(card);
+    });
+  }
+
+  document.getElementById("starredMsgsModal").style.display = "flex";
+}
+
+function closeStarredModal() {
+  document.getElementById("starredMsgsModal").style.display = "none";
+}
+
+function removeStarredItem(e, idx) {
+  e.stopPropagation();
+  const list = getStarredList();
+  list.splice(idx, 1);
+  saveStarredList(list);
+  openStarredModal();
+}
+
+async function jumpToStarredMsg(item) {
+  closeStarredModal();
+  if (item.partner && typeof openPrivateChat === "function") {
+    await openPrivateChat(item.partner);
+  }
+  setTimeout(() => {
+    const box = document.getElementById("chatBox");
+    if (!box) return;
+    const allBubbles = Array.from(box.children);
+    // البحث بالمعرف أولاً ثم بمطابقة نص الرسالة
+    let targetEl = item.msgId ? allBubbles.find(el => (el.dataset.id || el.getAttribute("data-msg-id")) == item.msgId) : null;
+    if (!targetEl) {
+      const cleanSnippet = item.text.replace("⭐", "").trim().slice(0, 40);
+      targetEl = allBubbles.reverse().find(el => el.innerText.includes(cleanSnippet));
+    }
+    if (targetEl) {
+      targetEl.scrollIntoView({ behavior: "smooth", block: "center" });
+      const origBg = targetEl.style.backgroundColor;
+      targetEl.style.transition = "background-color 0.4s";
+      targetEl.style.backgroundColor = "#fff59d";
+      setTimeout(() => { targetEl.style.backgroundColor = origBg; }, 2200);
+    }
+  }, 600);
+}
+// إضافة زر "الرسائل المميزة بنجمة" تلقائياً في قائمة الـ 3 نقاط الرئيسية
+window.addEventListener("DOMContentLoaded", () => {
+  setTimeout(() => {
+    const menus = document.querySelectorAll("[id*='menu' i], [id*='Menu'], .dropdown, .menu-list");
+    for (const m of menus) {
+      if (m.innerText && (m.innerText.includes("تسجيل") || m.innerText.includes("Logout") || m.innerText.includes("الإعدادات") || m.innerText.includes("Settings"))) {
+        if (!document.getElementById("autoStarredMenuItem")) {
+          const item = document.createElement("div");
+          item.id = "autoStarredMenuItem";
+          item.className = "menu-item";
+          item.style.cssText = "padding:12px 16px;cursor:pointer;border-bottom:1px solid #eee;font-size:14px;display:flex;align-items:center;gap:8px";
+          item.innerHTML = "⭐ <span>" + (typeof isEn === "function" && isEn() ? "Starred Messages" : "الرسائل المميزة بنجمة") + "</span>";
+          item.onclick = () => {
+            m.style.display = "none";
+            openStarredModal();
+          };
+          m.insertBefore(item, m.firstChild);
+        }
+        break;
+      }
+    }
+  }, 800);
+});
 
 </script>
+ <!-- شريط تحديد الرسائل المتعدد (نسخ + نجمة + حذف) -->
+<div id="multiSelectBar" style="display:none;position:fixed;top:0;left:0;right:0;height:56px;background:#075e54;color:#fff;z-index:99995;align-items:center;justify-content:space-between;padding:0 16px;box-shadow:0 2px 8px rgba(0,0,0,0.3)">
+  <div style="display:flex;align-items:center;gap:14px">
+    <button type="button" onclick="clearMsgSelection()" style="background:transparent;border:none;color:#fff;font-size:20px;cursor:pointer">✖</button>
+    <span id="selectedMsgsCount" style="font-weight:bold;font-size:17px">0</span>
+  </div>
+  <div style="display:flex;align-items:center;gap:18px">
+    <button type="button" onclick="starSelectedMsgs()" title="تمييز بنجمة" style="background:transparent;border:none;color:#ffd54f;font-size:21px;cursor:pointer">⭐</button>
+    <button type="button" onclick="copySelectedMsgs()" title="نسخ" style="background:transparent;border:none;color:#fff;font-size:20px;cursor:pointer">📋</button>
+    <button type="button" onclick="deleteSelectedMsgs()" title="حذف المحدد" style="background:transparent;border:none;color:#ffcdd2;font-size:20px;cursor:pointer">🗑️</button>
+  </div>
+</div>
+
+<!-- نافذة عرض الرسائل المميزة بنجمة -->
+<div class="modal-overlay" id="starredMsgsModal" style="z-index:99996;background:rgba(0,0,0,0.75)" onclick="closeStarredModal()">
+  <div style="width:92%;max-width:440px;max-height:82vh;background:#fff;border-radius:16px;display:flex;flex-direction:column;overflow:hidden" onclick="event.stopPropagation()">
+    <div style="background:#075e54;color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center">
+      <div style="font-weight:bold;font-size:17px">⭐ الرسائل المميزة بنجمة</div>
+      <button type="button" onclick="closeStarredModal()" style="background:transparent;border:none;color:#fff;font-size:20px;cursor:pointer">✖</button>
+    </div>
+    <div id="starredMsgsList" style="padding:12px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:10px;background:#efeae2"></div>
+  </div>
+</div>
 </body>
 </html>
 
