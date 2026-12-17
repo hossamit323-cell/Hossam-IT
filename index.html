@@ -3599,6 +3599,139 @@ if (typeof syncExtraLabelsWithLang === "function") {
     }
   }, 150);
 })();
+// ===== 1. تثبيت شريط الكتابة في أسفل شاشة المحادثة 100% =====
+(function forceChatInputAtBottom() {
+  const st = document.createElement("style");
+  st.innerHTML = `
+    #chatScreen {
+      position: fixed !important;
+      inset: 0 !important;
+      width: 100vw !important;
+      height: 100dvh !important;
+      display: flex !important;
+      flex-direction: column !important;
+      overflow: hidden !important;
+    }
+    /* شريط الكتابة السفلي مثبت في قاع الشاشة */
+    #chatScreen input[type="text"],
+    #chatScreen textarea {
+      flex: 1 !important;
+    }
+    #chatScreen > div:last-of-type {
+      position: fixed !important;
+      bottom: 0 !important;
+      left: 0 !important;
+      right: 0 !important;
+      width: 100% !important;
+      margin: 0 !important;
+      z-index: 800 !important;
+      box-sizing: border-box !important;
+    }
+    /* حاوية الرسائل تأخذ المساحة الكاملة بين الهيدر العلوي وشريط الكتابة السفلي */
+    #chatBox, #messages, #chatMessages {
+      flex: 1 1 auto !important;
+      height: calc(100dvh - 125px) !important;
+      max-height: calc(100dvh - 125px) !important;
+      overflow-y: auto !important;
+      padding-bottom: 75px !important;
+      margin-top: 0 !important;
+    }
+  `;
+  document.head.appendChild(st);
+})();
+
+// ===== 2. مترجم شامل لكل صفحات وأزرار وعناصر التطبيق (عربي كامل / إنجليزي كامل) =====
+(function fullAppLanguageSync() {
+  const enToAr = {
+    "Chats": "الدردشات",
+    "Status": "الحالة",
+    "Updates": "الحالة",
+    "Calls": "المكالمات",
+    "Settings": "الإعدادات",
+    "Profile": "الملف الشخصي",
+    "Logout": "تسجيل الخروج",
+    "Log out": "تسجيل الخروج",
+    "Starred": "الرسائل المميزة بنجمة",
+    "Starred Messages": "الرسائل المميزة بنجمة",
+    "Unstar all": "إزالة النجمة من الكل",
+    "No starred messages": "لا توجد رسائل مميزة بنجمة",
+    "Copy": "نسخ",
+    "Pin": "تثبيت",
+    "Reply": "رد",
+    "Forward": "تحويل",
+    "Delete": "حذف",
+    "Cancel": "إلغاء",
+    "Send": "إرسال",
+    "Add status": "إضافة حالة",
+    "My status": "حالتي",
+    "Recent updates": "الحالات الحديثة",
+    "Share a thought": "شارك فكرة",
+    "No recent updates from contacts": "لا توجد حالات حديثة",
+    "Tap to open private chat": "انقر لفتح المحادثة الخاصة",
+    "Online": "متصل الآن",
+    "Offline": "غير متصل",
+    "Typing...": "يكتب الآن...",
+    "Calling...": "جاري الاتصال...",
+    "Incoming Voice Call...": "مكالمة صوتية واردة...",
+    "Incoming Video Call...": "مكالمة فيديو واردة...",
+    "Dark Mode": "الوضع الليلي",
+    "Language": "اللغة",
+    "Save": "حفظ"
+  };
+
+  const arToEn = {};
+  Object.entries(enToAr).forEach(([en, ar]) => {
+    if (!arToEn[ar]) arToEn[ar] = en;
+  });
+  arToEn["الرسائل المميزة بنجمة"] = "Starred Messages";
+  arToEn["التحديثات"] = "Status";
+  arToEn["الحالات"] = "Status";
+  arToEn["المحادثات"] = "Chats";
+  arToEn["إرسال"] = "Send";
+
+  function applyFullTranslation() {
+    const savedLang = localStorage.getItem("app_lang") || localStorage.getItem("lang") || document.documentElement.lang || "";
+    const isEnglish = savedLang.toLowerCase().startsWith("en") || (typeof isEn === "function" && isEn());
+    const dict = isEnglish ? arToEn : enToAr;
+
+    document.documentElement.dir = isEnglish ? "ltr" : "rtl";
+
+    // ترجمة النصوص في جميع العناصر والأزرار والقوائم
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
+    let node;
+    while ((node = walker.nextNode())) {
+      const parentTag = node.parentElement ? node.parentElement.tagName : "";
+      if (parentTag === "SCRIPT" || parentTag === "STYLE") continue;
+      const raw = node.nodeValue;
+      const trimmed = raw.trim();
+      if (trimmed && dict[trimmed]) {
+        node.nodeValue = raw.replace(trimmed, dict[trimmed]);
+      }
+    }
+
+    // ترجمة مربعات الإدخال (Placeholders)
+    document.querySelectorAll("input, textarea").forEach(inp => {
+      const ph = (inp.placeholder || "").trim();
+      if (!ph) return;
+      if (isEnglish) {
+        if (ph.includes("اكتب رسالة") || ph.includes("رسالة")) inp.placeholder = "Type a message...";
+        else if (ph.includes("بحث")) inp.placeholder = "🔍 Search...";
+      } else {
+        if (ph.toLowerCase().includes("type a message")) inp.placeholder = "اكتب رسالة...";
+        else if (ph.toLowerCase().includes("search")) inp.placeholder = "🔍 بحث...";
+      }
+    });
+
+    // ترجمة قائمة الـ 3 نقاط في شريط تحديد الرسائل
+    const copyItem = document.getElementById("waCopyMenuItem");
+    const pinItem = document.getElementById("waPinMenuItem");
+    if (copyItem) copyItem.innerText = isEnglish ? "Copy" : "نسخ";
+    if (pinItem) pinItem.innerText = isEnglish ? "Pin" : "تثبيت";
+  }
+
+  window.addEventListener("DOMContentLoaded", () => setTimeout(applyFullTranslation, 400));
+  setInterval(applyFullTranslation, 700);
+})();
 
 </script>
 <!-- شريط تحديد الرسائل الاحترافي المطابق للصورة -->
@@ -3615,7 +3748,11 @@ if (typeof syncExtraLabelsWithLang === "function") {
     <button type="button" onclick="toggleSelDotsMenu()" title="More" style="background:transparent;border:none;color:#fff;font-size:22px;cursor:pointer;padding:0 4px">⋮</button>
 
     <!-- قائمة الـ 3 نقاط المطابقة للصورة الثانية -->
-    <div id="waSelDotsMenu" style="display:none;position:absolute;top:42px;right:0;background:#1f2c34;color:#e9edef;border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,0.45);min-width:170px;z-index:999999;overflow:hidden">
+    <div id="waSelDotsMenu" style="display:none;position:absolute;top:42px;right:0;background:#1f2c34;color:#e9edef;border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,0.45);min-width:150px;z-index:999999;overflow:hidden">
+   <div id="waCopyMenuItem" onclick="copySelectedMsgs()" style="padding:14px 18px;font-size:15px;cursor:pointer;border-bottom:1px solid rgba(255,255,255,0.06)">Copy</div>
+   <div id="waPinMenuItem" onclick="pinSelectedMsg()" style="padding:14px 18px;font-size:15px;cursor:pointer">Pin</div>
+ </div>
+
       <div onclick="copySelectedMsgs()" style="padding:14px 18px;font-size:15px;cursor:pointer;border-bottom:1px solid rgba(255,255,255,0.06)">📋 Copy / نسخ</div>
       <div onclick="pinSelectedMsg()" style="padding:14px 18px;font-size:15px;cursor:pointer">📌 Pin / تثبيت</div>
     </div>
