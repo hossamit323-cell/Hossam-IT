@@ -414,19 +414,43 @@ body > .input-area {
   </div>
 </div>
 
-<!-- نافذة عرض الحالة -->
-<div class="modal-overlay" id="statusViewerModal" style="z-index:2750;background:rgba(0,0,0,0.92)" onclick="this.style.display='none'">
-  <div style="width:100%;max-width:420px;height:85vh;display:flex;flex-direction:column;justify-content:space-between;padding:16px;color:#fff" onclick="event.stopPropagation()">
-    <div style="display:flex;justify-content:space-between;align-items:center">
+<!-- نافذة عرض الحالة المتطورة -->
+<div class="modal-overlay" id="statusViewerModal" style="z-index:2750;background:rgba(0,0,0,0.95)" onclick="closeStatusViewer()">
+  <div style="width:100%;max-width:420px;height:88vh;display:flex;flex-direction:column;justify-content:space-between;padding:14px;color:#fff;position:relative" onclick="event.stopPropagation()">
+    <!-- شريط التقدم العلوي بالثواني -->
+    <div id="svProgressBars" style="display:flex;gap:4px;margin-bottom:10px"></div>
+
+    <!-- رأس الحالة -->
+    <div style="display:flex;justify-content:space-between;align-items:center;z-index:10">
       <div>
         <div id="svAuthor" style="font-weight:bold;font-size:16px"></div>
         <div id="svTime" style="font-size:12px;color:#ccc"></div>
       </div>
-      <button type="button" onclick="document.getElementById('statusViewerModal').style.display='none'" style="background:transparent;border:none;color:#fff;font-size:22px;cursor:pointer">✖</button>
+      <button type="button" onclick="closeStatusViewer()" style="background:transparent;border:none;color:#fff;font-size:22px;cursor:pointer">✖</button>
     </div>
-    <div id="svBody" style="flex:1;display:flex;align-items:center;justify-content:center;border-radius:16px;margin:16px 0;padding:20px;text-align:center;font-size:22px;font-weight:bold;overflow:hidden"></div>
+
+    <!-- محتوى الحالة + مناطق اللمس للتقليب -->
+    <div style="position:relative;flex:1;display:flex;align-items:center;justify-content:center;margin:12px 0">
+      <div onclick="prevStatusSlide()" style="position:absolute;top:0;bottom:0;right:0;width:35%;z-index:5;cursor:pointer"></div>
+      <div onclick="nextStatusSlide()" style="position:absolute;top:0;bottom:0;left:0;width:65%;z-index:5;cursor:pointer"></div>
+      <div id="svBody" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;border-radius:16px;padding:20px;text-align:center;font-size:22px;font-weight:bold;overflow:hidden"></div>
+    </div>
+
+    <!-- شريط المشاهدات والحذف (يظهر لصاحب الحالة) -->
+    <div id="svViewsFooter" style="display:none;text-align:center;z-index:10">
+      <div style="display:flex;gap:10px;justify-content:center">
+        <button type="button" onclick="toggleViewsList()" style="background:rgba(255,255,255,0.15);border:none;color:#fff;padding:8px 18px;border-radius:20px;font-size:14px;cursor:pointer">
+          👁️ <span id="svViewsCount">0</span> مشاهدة ▲
+        </button>
+        <button type="button" onclick="deleteCurrentStatus()" style="background:#e53935;border:none;color:#fff;padding:8px 16px;border-radius:20px;font-size:14px;cursor:pointer">
+          🗑️ حذف
+        </button>
+      </div>
+      <div id="svViewsDrawer" style="display:none;background:#1f2c34;border-radius:12px;padding:10px;margin-top:8px;max-height:150px;overflow-y:auto;text-align:start;font-size:13px"></div>
+    </div>
   </div>
 </div>
+
 
 <!-- شاشة المكالمات الصوتية والفيديو الحية -->
 <div class="modal-overlay" id="callScreenModal" style="z-index:99999;background:#0b141a">
@@ -1804,25 +1828,36 @@ function uploadImageStatus(e) {
   r.readAsDataURL(f);
 }
 
+let allActiveStatuses = [];
+let currentStatusIdx = 0;
+let statusSlideTimer = null;
+
 async function loadStatuses() {
   const box = document.getElementById("statusesContainer");
   box.innerHTML = `<p style="text-align:center;color:#777">${isEn() ? "Loading statuses..." : "جاري تحميل الحالات..."}</p>`;
   const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
   try {
-    const res = await fetch(`${STATUS_URL}?created_at=gte.${encodeURIComponent(since)}&order=created_at.desc`, { headers: HEADERS, cache: "no-store" });
+    const res = await fetch(`${STATUS_URL}?created_at=gte.${encodeURIComponent(since)}&order=created_at.asc`, { headers: HEADERS, cache: "no-store" });
     if (!res.ok) return;
-    const list = await res.json();
+    allActiveStatuses = await res.json();
     box.innerHTML = "";
-    if (list.length === 0) {
+    if (allActiveStatuses.length === 0) {
       box.innerHTML = `<p style="text-align:center;color:#777;font-size:13px">${isEn() ? "No status updates in the last 24 hours." : "لا توجد حالات خلال آخر 24 ساعة."}</p>`;
       return;
     }
-    list.forEach(st => {
+    allActiveStatuses.forEach((st, idx) => {
       const uObj = usersMap[normPhone(st.phone)] || {};
       const dispName = (uObj.name && uObj.name !== st.phone) ? uObj.name : (st.name || st.phone);
+      const isMine = normPhone(st.phone) === normPhone(user);
+      const viewsArr = Array.isArray(st.views) ? st.views : [];
+
       const row = document.createElement("div");
       row.className = "contact-item";
-      row.style.cssText = "border:1px solid #e0e0e0;border-radius:12px;padding:10px";
+      row.style.cssText = "border:1px solid #e0e0e0;border-radius:12px;padding:10px;justify-content:space-between";
+
+      const leftPart = document.createElement("div");
+      leftPart.style.cssText = "display:flex;align-items:center;gap:10px";
+
       const av = document.createElement("div");
       av.className = "avatar";
       av.style.border = "3px solid #25d366";
@@ -1831,26 +1866,133 @@ async function loadStatuses() {
       const info = document.createElement("div");
       const dt = new Date(st.created_at);
       const timeStr = dt.getHours().toString().padStart(2, "0") + ":" + dt.getMinutes().toString().padStart(2, "0");
-      info.innerHTML = `<div style="font-weight:bold">${dispName}</div><div style="font-size:12px;color:#777">${st.image_url ? (isEn() ? "📷 Photo status" : "📷 حالة صورة") : (st.text_content || "").slice(0, 35)} • ${timeStr}</div>`;
+      info.innerHTML = `<div style="font-weight:bold">${isMine ? (isEn() ? "My Status" : "حالتي") : dispName}</div><div style="font-size:12px;color:#777">${st.image_url ? (isEn() ? "📷 Photo status" : "📷 حالة صورة") : (st.text_content || "").slice(0, 35)} • ${timeStr}</div>`;
 
-      row.appendChild(av);
-      row.appendChild(info);
-      row.onclick = () => {
-        document.getElementById("svAuthor").innerText = dispName;
-        document.getElementById("svTime").innerText = timeStr;
-        const bodyEl = document.getElementById("svBody");
-        if (st.image_url) {
-          bodyEl.style.background = "#000";
-          bodyEl.innerHTML = `<img src="${st.image_url}" style="max-width:100%;max-height:100%;border-radius:12px">`;
-        } else {
-          bodyEl.style.background = st.bg_color || "#075e54";
-          bodyEl.innerText = st.text_content || "";
-        }
-        document.getElementById("statusViewerModal").style.display = "flex";
-      };
+      leftPart.appendChild(av);
+      leftPart.appendChild(info);
+      row.appendChild(leftPart);
+
+      if (isMine) {
+        const vBadge = document.createElement("span");
+        vBadge.style.cssText = "font-size:12px;color:#075e54;font-weight:bold";
+        vBadge.innerText = `👁️ ${viewsArr.length}`;
+        row.appendChild(vBadge);
+      }
+
+      row.onclick = () => openStatusSlide(idx);
       box.appendChild(row);
     });
   } catch(e) {}
+}
+
+async function openStatusSlide(idx) {
+  if (idx < 0 || idx >= allActiveStatuses.length) {
+    closeStatusViewer();
+    return;
+  }
+  currentStatusIdx = idx;
+  clearTimeout(statusSlideTimer);
+
+  const st = allActiveStatuses[idx];
+  const uObj = usersMap[normPhone(st.phone)] || {};
+  const dispName = (uObj.name && uObj.name !== st.phone) ? uObj.name : (st.name || st.phone);
+  const dt = new Date(st.created_at);
+  const timeStr = dt.getHours().toString().padStart(2, "0") + ":" + dt.getMinutes().toString().padStart(2, "0");
+
+  // رسم أشرطة التقدم العلوية
+  const barsEl = document.getElementById("svProgressBars");
+  barsEl.innerHTML = "";
+  allActiveStatuses.forEach((_, i) => {
+    const barWrap = document.createElement("div");
+    barWrap.style.cssText = "flex:1;height:3px;background:rgba(255,255,255,0.3);border-radius:2px;overflow:hidden";
+    const fill = document.createElement("div");
+    fill.style.cssText = `height:100%;background:#fff;width:${i < idx ? "100%" : "0%"};transition:${i === idx ? "width 5s linear" : "none"}`;
+    barWrap.appendChild(fill);
+    barsEl.appendChild(barWrap);
+    if (i === idx) setTimeout(() => { fill.style.width = "100%"; }, 30);
+  });
+
+  document.getElementById("svAuthor").innerText = dispName;
+  document.getElementById("svTime").innerText = timeStr;
+  document.getElementById("svViewsDrawer").style.display = "none";
+
+  const bodyEl = document.getElementById("svBody");
+  if (st.image_url) {
+    bodyEl.style.background = "#000";
+    bodyEl.innerHTML = `<img src="${st.image_url}" style="max-width:100%;max-height:100%;border-radius:12px">`;
+  } else {
+    bodyEl.style.background = st.bg_color || "#075e54";
+    bodyEl.innerText = st.text_content || "";
+  }
+
+  const isMine = normPhone(st.phone) === normPhone(user);
+  const viewsArr = Array.isArray(st.views) ? st.views : [];
+  const footer = document.getElementById("svViewsFooter");
+
+  if (isMine) {
+    footer.style.display = "block";
+    document.getElementById("svViewsCount").innerText = viewsArr.length;
+    const drawer = document.getElementById("svViewsDrawer");
+    drawer.innerHTML = viewsArr.length === 0
+      ? `<div style="color:#aaa;text-align:center">${isEn() ? "No views yet" : "لا توجد مشاهدات بعد"}</div>`
+      : viewsArr.map(v => `<div style="padding:4px 0;border-bottom:1px solid #2a3942">👤 ${v.name} <span style="float:left;color:#8696a0;font-size:11px">${v.time}</span></div>`).join("");
+  } else {
+    footer.style.display = "none";
+    // تسجيل مشاهدة المستخدم الحالي إذا لم يشاهدها من قبل
+    const myPh = normPhone(user);
+    if (myPh && !viewsArr.some(v => v.phone === myPh)) {
+      const meObj = usersMap[myPh] || {};
+      const myName = (meObj.name && meObj.name !== myPh) ? meObj.name : myPh;
+      const now = new Date();
+      const vTime = now.getHours().toString().padStart(2, "0") + ":" + now.getMinutes().toString().padStart(2, "0");
+      const updatedViews = [...viewsArr, { phone: myPh, name: myName, time: vTime }];
+      st.views = updatedViews;
+      fetch(`${STATUS_URL}?id=eq.${st.id}`, {
+        method: "PATCH", headers: HEADERS, body: JSON.stringify({ views: updatedViews })
+      }).catch(() => {});
+    }
+  }
+
+  document.getElementById("statusViewerModal").style.display = "flex";
+  statusSlideTimer = setTimeout(() => nextStatusSlide(), 5000);
+}
+
+function nextStatusSlide() {
+  openStatusSlide(currentStatusIdx + 1);
+}
+
+function prevStatusSlide() {
+  openStatusSlide(Math.max(0, currentStatusIdx - 1));
+}
+
+function closeStatusViewer() {
+  clearTimeout(statusSlideTimer);
+  document.getElementById("statusViewerModal").style.display = "none";
+}
+
+function toggleViewsList() {
+  async function deleteCurrentStatus() {
+  const st = allActiveStatuses[currentStatusIdx];
+  if (!st) return;
+  clearTimeout(statusSlideTimer);
+  if (!confirm(isEn() ? "Delete this status?" : "هل تريد حذف هذه الحالة؟")) {
+    statusSlideTimer = setTimeout(() => nextStatusSlide(), 4000);
+    return;
+  }
+  try {
+    await fetch(`${STATUS_URL}?id=eq.${st.id}`, { method: "DELETE", headers: HEADERS });
+    closeStatusViewer();
+    loadStatuses();
+  } catch (e) {}
+}
+
+  const dr = document.getElementById("svViewsDrawer");
+  const isOpening = dr.style.display === "none";
+  dr.style.display = isOpening ? "block" : "none";
+  if (isOpening) clearTimeout(statusSlideTimer);
+  else statusSlideTimer = setTimeout(() => nextStatusSlide(), 4000);
+}
+
 }
 
 // 3. نظام المكالمات الصوتية والفيديو الحية (WebRTC + Supabase Signaling)
