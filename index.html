@@ -467,9 +467,10 @@ body > .input-area {
     <audio id="remoteAudio" autoplay></audio>
 
     <div style="display:flex;gap:20px;margin-bottom:20px">
-      <button type="button" id="acceptCallBtn" onclick="acceptIncomingCall()" style="display:none;width:62px;height:62px;border-radius:50%;background:#25d366;border:none;color:#fff;font-size:26px;cursor:pointer">📞</button>
-      <button type="button" id="muteCallBtn" onclick="toggleCallMute()" style="width:56px;height:56px;border-radius:50%;background:#2a3942;border:none;color:#fff;font-size:22px;cursor:pointer">🎙️</button>
-      <button type="button" onclick="endCurrentCall()" style="width:62px;height:62px;border-radius:50%;background:#e53935;border:none;color:#fff;font-size:26px;cursor:pointer">📵</button>
+           <button type="button" id="speakerCallBtn" onclick="toggleCallSpeaker()" style="width:54px;height:54px;border-radius:50%;border:none;background:#2a3942;color:#fff;font-size:22px;cursor:pointer">🔊</button>
+      <button type="button" id="muteCallBtn" onclick="toggleCallMute()" style="width:54px;height:54px;border-radius:50%;border:none;background:#2a3942;color:#fff;font-size:22px;cursor:pointer">🎙️</button>
+      <button type="button" id="acceptCallBtn" onclick="acceptIncomingCall()" style="display:none;width:54px;height:54px;border-radius:50%;border:none;background:#25d366;color:#fff;font-size:22px;cursor:pointer">📞</button>
+      <button type="button" onclick="endCurrentCall()" style="width:54px;height:54px;border-radius:50%;border:none;background:#e53935;color:#fff;font-size:22px;cursor:pointer">📵</button>
     </div>
   </div>
 </div>
@@ -1321,7 +1322,8 @@ async function toggleVoice() {
   const btn = document.getElementById("micBtn"), tmr = document.getElementById("recTimer"), inp = document.getElementById("msgInput");
   if (!rec || rec.state === "inactive") {
     try {
-      const st = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+ });
       rec = new MediaRecorder(st);
       chunks = [];
       rec.ondataavailable = e => chunks.push(e.data);
@@ -2015,10 +2017,24 @@ async function startCall(type) {
 
   try {
          try {
-      localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: type === "video" });
+         try {
+      localStream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+        video: type === "video"
+      });
     } catch (e1) {
       try {
-        localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+        localStream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+          video: false
+        });
+        type = "audio";
+        document.getElementById("videoArea").style.display = "none";
+      } catch (e2) {
+        localStream = null;
+      }
+    }
+
         type = "audio";
         document.getElementById("videoArea").style.display = "none";
       } catch (e2) {
@@ -2155,7 +2171,11 @@ async function acceptIncomingCall() {
 
   try {
     const isVid = inc.call_type === "video";
-    localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: isVid });
+        localStream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      video: isVid
+    });
+
     if (isVid) document.getElementById("localVideo").srcObject = localStream;
 
     peerConn = new RTCPeerConnection(RTC_CFG);
@@ -2483,6 +2503,34 @@ setInterval(() => {
     window.AndroidBridge.saveUserPhone(String(ph));
   }
 }, 4000);
+let isSpeakerOn = false;
+
+function applySpeakerState(on) {
+  isSpeakerOn = !!on;
+  const btn = document.getElementById("speakerCallBtn");
+  if (btn) btn.style.background = isSpeakerOn ? "#00a884" : "#2a3942";
+  if (window.AndroidBridge && typeof window.AndroidBridge.setSpeaker === "function") {
+    window.AndroidBridge.setSpeaker(isSpeakerOn);
+  }
+}
+
+function toggleCallSpeaker() {
+  applySpeakerState(!isSpeakerOn);
+}
+
+// ضبط السماعة تلقائياً عند بدء أو استقبال المكالمة (سماعة الأذن للصوت، سبيكر للفيديو)
+const _spOrigStart = startCall;
+startCall = async function(type) {
+  applySpeakerState(type === "video");
+  return _spOrigStart(type);
+};
+
+const _spOrigAccept = acceptIncomingCall;
+acceptIncomingCall = async function() {
+  const isVid = window._incomingCallObj && window._incomingCallObj.call_type === "video";
+  applySpeakerState(isVid);
+  return _spOrigAccept();
+};
 
 </script>
 </body>
