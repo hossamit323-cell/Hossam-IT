@@ -170,9 +170,8 @@ body > .input-area {
 <body>
 <div class="login-screen" id="loginScreen" dir="ltr">
   <div class="login-card">
-    <h2 class="login-title">Welcome to Chat </h2>
+    <h2 class="login-title">Welcome </Hossam>
     <div id="step1Phone">
-      <p class="login-sub">Step 1: Enter your phone number</p>
       <input type="tel" class="login-input" id="phoneInput" placeholder="Phone Number..." maxlength="15" onkeydown="if(event.key==='Enter')goToStepName()">
       <button type="button" class="login-btn" onclick="goToStepName()">Next ➔</button>
     </div>
@@ -188,7 +187,7 @@ body > .input-area {
 <div class="contacts-screen" id="contactsScreen">
   <div class="header">
     <div class="user-info">
-      <div style="font-size:20px;font-weight:bold;letter-spacing:0.5px">WelcomChat</div>
+      <div style="font-size:20px;font-weight:bold;letter-spacing:0.5px">Welcom</div>
     </div>
     <div class="header-actions">
       <button type="button" class="h-btn dots-btn" onclick="toggleMainDots(event)">⋮</button>
@@ -574,7 +573,7 @@ function playLoudReqAlert(senderDisplay) {
   // 2. إشعار على شاشة الموبايل / اللاب توب
   try {
     if ("Notification" in window && Notification.permission === "granted") {
-      new Notification("WelcomChat 📩", {
+      new Notification("Welcom 📩", {
         body: isEn() ? `New friend request from: ${senderDisplay}` : `طلب إضافة جديد من: ${senderDisplay}`,
         vibrate: [300, 100, 300]
       });
@@ -601,7 +600,7 @@ function playLoudMsgAlert(senderName, textPreview) {
 
   try {
     if ("Notification" in window && Notification.permission === "granted" && (document.hidden || !partner)) {
-      new Notification(`WelcomChat 💬 - ${senderName}`, {
+      new Notification(`Welcom 💬 - ${senderName}`, {
         body: textPreview || (isEn() ? "New media message" : "رسالة وسائط جديدة"),
         vibrate: [250, 100, 250]
       });
@@ -3999,6 +3998,24 @@ if (typeof syncExtraLabelsWithLang === "function") {
     }
   }, true);
 })();
+// ===== إخفاء زر Delete الأحمر نهائياً بالـ CSS لمنع الرمش =====
+(function hideDeleteBtnWithCSS() {
+  const st = document.createElement("style");
+  st.innerHTML = `
+    #contactsScreen .contact-item button {
+      display: none !important;
+      visibility: hidden !important;
+      opacity: 0 !important;
+    }
+  `;
+  document.head.appendChild(st);
+})();
+document.title = "Chat";
+document.querySelectorAll("#contactsScreen header, #contactsScreen .top-bar, #contactsScreen h1, #contactsScreen h2, #contactsScreen span, #contactsScreen div").forEach(el => {
+  if (el.children.length === 0 && el.textContent.trim() === "WelcomChat") {
+    el.textContent = "Chat";
+  }
+});
 
 </script>
 <!-- شريط تحديد الرسائل الاحترافي المطابق للصورة -->
