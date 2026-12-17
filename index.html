@@ -2669,81 +2669,158 @@ function saveStarredList(list) {
   localStorage.setItem(getStarredStorageKey(), JSON.stringify(list));
 }
 
+function toggleStarredSearch() {
+  const wrap = document.getElementById("starredSearchWrap");
+  const inp = document.getElementById("starredSearchInput");
+  const show = wrap.style.display === "none";
+  wrap.style.display = show ? "block" : "none";
+  if (show) { inp.value = ""; inp.focus(); }
+  else renderStarredList("");
+}
+
+function toggleStarredDots() {
+  const m = document.getElementById("starredDotsMenu");
+  m.style.display = m.style.display === "none" ? "block" : "none";
+}
+
+function unstarAllMsgs() {
+  document.getElementById("starredDotsMenu").style.display = "none";
+  if (!confirm(isEn() ? "Unstar all messages?" : "إزالة النجمة من جميع الرسائل؟")) return;
+  saveStarredList([]);
+  renderStarredList("");
+}
+
 function starSelectedMsgs() {
   if (selectedMsgEls.size === 0) return;
-  const list = getStarredStorageKey() ? getStarredList() : [];
+  const list = getStarredList();
   const chatPartner = String(typeof partner !== "undefined" ? partner : "");
   const pObj = (typeof usersMap !== "undefined" && typeof normPhone === "function") ? (usersMap[normPhone(chatPartner)] || {}) : {};
   const partnerDisp = (pObj.name && pObj.name !== chatPartner) ? pObj.name : chatPartner;
 
-  const now = new Date();
-  const dateStr = now.toLocaleDateString("ar-EG", { year: "numeric", month: "short", day: "numeric" });
-  const timeStr = now.getHours().toString().padStart(2, "0") + ":" + now.getMinutes().toString().padStart(2, "0");
-
   selectedMsgEls.forEach(el => {
-    const rawText = el.innerText.trim();
-    if (!rawText) return;
-    const isMe = el.classList.contains("me") || el.style.alignSelf === "flex-end" || el.dataset.sender === "me";
-    const senderName = isMe ? (isEn() ? "You" : "أنت") : (partnerDisp || "مستخدم");
+    const isMe = el.classList.contains("me") || el.style.alignSelf === "flex-end";
+    const quoteBox = el.querySelector("div[style*='border-inline-start']");
+    const quoteText = quoteBox ? quoteBox.innerText.trim() : "";
+
+    const clones = el.cloneNode(true);
+    const qClone = clones.querySelector("div[style*='border-inline-start']");
+    if (qClone) qClone.remove();
+    const lines = clones.innerText.trim().split("\n").map(s => s.trim()).filter(Boolean);
+    const timeLine = lines.find(l => /\d{1,2}:\d{2}/.test(l)) || "";
+    const bodyLines = lines.filter(l => l !== timeLine && l !== "⭐" && !l.includes("✓"));
+    const pureText = bodyLines.join("\n") || lines[0] || "";
+
+    const now = new Date();
+    const dateShort = (now.getMonth() + 1) + "/" + now.getDate() + "/" + String(now.getFullYear()).slice(-2);
+    const finalTime = timeLine.replace(/[✓⭐]/g, "").trim() || now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
     const msgId = el.dataset.id || el.getAttribute("data-msg-id") || "";
 
-    // إضافة نجمة صغيرة على الرسالة في الشات
+    // إضافة نجمة صغيرة بجانب الوقت في الشات
     if (!el.querySelector(".wc-star-badge")) {
+      const timeEl = Array.from(el.querySelectorAll("div, span")).reverse().find(n => /\d{1,2}:\d{2}/.test(n.textContent));
       const badge = document.createElement("span");
       badge.className = "wc-star-badge";
-      badge.innerText = " ⭐";
-      badge.style.fontSize = "12px";
-      el.appendChild(badge);
+      badge.innerText = " ★";
+      badge.style.cssText = "font-size:11px;margin-inline-start:4px;opacity:0.85";
+      if (timeEl) timeEl.appendChild(badge);
+      else el.appendChild(badge);
     }
 
     list.unshift({
       uid: Date.now() + "_" + Math.random().toString(36).slice(2, 6),
       msgId: msgId,
       partner: chatPartner,
-      sender: senderName,
-      text: rawText,
-      date: dateStr,
-      time: timeStr
+      partnerName: partnerDisp || chatPartner,
+      partnerAvatar: pObj.avatar || "",
+      isMe: isMe,
+      quote: quoteText,
+      text: pureText,
+      date: dateShort,
+      time: finalTime
     });
   });
 
   saveStarredList(list);
   clearMsgSelection();
-  alert(isEn() ? "Added to Starred Messages ⭐" : "تمت إضافة الرسائل المحددة إلى المميزة بنجمة ⭐");
 }
 
 function openStarredModal() {
   const menu = document.getElementById("mainDotsMenu");
   if (menu) menu.style.display = "none";
+  document.getElementById("starredDotsMenu").style.display = "none";
+  document.getElementById("starredSearchWrap").style.display = "none";
+  renderStarredList("");
+  document.getElementById("starredMsgsModal").style.display = "flex";
+}
 
+function renderStarredList(filterQ = "") {
   const listEl = document.getElementById("starredMsgsList");
-  const list = getStarredList();
+  const all = getStarredList();
+  const q = filterQ.trim().toLowerCase();
+  const list = q ? all.filter(x => (x.text || "").toLowerCase().includes(q) || (x.partnerName || "").toLowerCase().includes(q)) : all;
+
   listEl.innerHTML = "";
-
   if (list.length === 0) {
-    listEl.innerHTML = `<p style="text-align:center;color:#777;padding:24px 0">${isEn() ? "No starred messages yet." : "لا توجد رسائل مميزة بنجمة بعد."}</p>`;
-  } else {
-    list.forEach((item, idx) => {
-      const card = document.createElement("div");
-      card.style.cssText = "background:#fff;border-radius:12px;padding:10px 12px;box-shadow:0 1px 3px rgba(0,0,0,0.1);cursor:pointer;position:relative";
-
-      card.innerHTML = `
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:12px;color:#075e54;font-weight:bold">
-          <span>👤 ${item.sender}</span>
-          <span style="color:#888;font-weight:normal">${item.date} • ${item.time} ⭐</span>
-        </div>
-        <div style="font-size:14px;color:#111;white-space:pre-wrap;word-break:break-word;margin-bottom:6px">${item.text}</div>
-        <div style="text-align:left">
-          <button type="button" onclick="removeStarredItem(event, ${idx})" style="background:transparent;border:none;color:#e53935;font-size:12px;cursor:pointer">إزالة النجمة ✖</button>
-        </div>
-      `;
-
-      card.onclick = () => jumpToStarredMsg(item);
-      listEl.appendChild(card);
-    });
+    listEl.innerHTML = `<div style="text-align:center;color:#8696a0;margin-top:60px;font-size:15px">No starred messages</div>`;
+    return;
   }
 
-  document.getElementById("starredMsgsModal").style.display = "flex";
+  list.forEach((item) => {
+    const row = document.createElement("div");
+    row.style.cssText = "padding:14px 16px;border-bottom:1px solid #1f2c34;cursor:pointer;display:flex;flex-direction:column;gap:8px";
+
+    const headerTitle = item.isMe
+      ? `You <span style="color:#8696a0;margin:0 4px">▸</span> ${item.partnerName || item.partner}`
+      : `${item.partnerName || item.partner} <span style="color:#8696a0;margin:0 4px">▸</span> You`;
+
+    const avatarHtml = item.partnerAvatar
+      ? `<img src="${item.partnerAvatar}" style="width:32px;height:32px;border-radius:50%;object-fit:cover">`
+      : `<div style="width:32px;height:32px;border-radius:50%;background:#6b7c85;color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px">👤</div>`;
+
+    const bubbleBg = item.isMe ? "#005c4b" : "#202c33";
+    const checksHtml = item.isMe ? `<span style="color:#53bdeb;font-size:12px;margin-left:3px">✓✓</span>` : "";
+
+    let quoteHtml = "";
+    if (item.quote) {
+      const qLines = item.quote.split("\n");
+      const qSender = qLines[0] || "You";
+      const qBody = qLines.slice(1).join(" ") || item.quote;
+      quoteHtml = `
+        <div style="background:rgba(0,0,0,0.22);border-left:3px solid #25d366;border-radius:6px;padding:6px 8px;margin-bottom:6px">
+          <div style="color:#25d366;font-size:12px;font-weight:bold;margin-bottom:2px">${qSender}</div>
+          <div style="color:#d1d7db;font-size:13px">${qBody}</div>
+        </div>
+      `;
+    }
+
+    row.innerHTML = `
+      <!-- السطر العلوي: صورة البروفايل + You ▸ Name + الوقت والسهم -->
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <div style="display:flex;align-items:center;gap:10px">
+          ${avatarHtml}
+          <span style="font-size:14px;font-weight:500;color:#e9edef">${headerTitle}</span>
+        </div>
+        <div style="font-size:12px;color:#8696a0;display:flex;align-items:center;gap:6px">
+          <span>${item.time || item.date}</span>
+          <span>›</span>
+        </div>
+      </div>
+
+      <!-- الفقاعة السفلية المطابقة لفقاعة واتساب -->
+      <div style="padding-left:42px;display:flex">
+        <div style="background:${bubbleBg};border-radius:10px;padding:8px 10px;max-width:85%;min-width:120px;box-shadow:0 1px 1px rgba(0,0,0,0.25)">
+          ${quoteHtml}
+          <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px">
+            <span style="font-size:15px;color:#e9edef;line-height:1.4;white-space:pre-wrap;word-break:break-word">${item.text}</span>
+            <span style="font-size:11px;color:#8696a0;margin-left:auto;white-space:nowrap">★ ${item.time.toLowerCase()} ${checksHtml}</span>
+          </div>
+        </div>
+      </div>
+    `;
+
+    row.onclick = () => jumpToStarredMsg(item);
+    listEl.appendChild(row);
+  });
 }
 
 function closeStarredModal() {
@@ -2914,16 +2991,34 @@ function starSingleOrSelectedMsgs() {
   </div>
 </div>
 
-<!-- نافذة عرض الرسائل المميزة بنجمة -->
-<div class="modal-overlay" id="starredMsgsModal" style="z-index:99996;background:rgba(0,0,0,0.75)" onclick="closeStarredModal()">
-  <div style="width:92%;max-width:440px;max-height:82vh;background:#fff;border-radius:16px;display:flex;flex-direction:column;overflow:hidden" onclick="event.stopPropagation()">
-    <div style="background:#075e54;color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center">
-      <div style="font-weight:bold;font-size:17px">⭐ الرسائل المميزة بنجمة</div>
-      <button type="button" onclick="closeStarredModal()" style="background:transparent;border:none;color:#fff;font-size:20px;cursor:pointer">✖</button>
+<!-- صفحة Starred بتصميم واتساب الداكن المطابق للصورة -->
+<div class="modal-overlay" id="starredMsgsModal" style="z-index:99996;background:#0b141a;padding:0;margin:0;width:100vw;height:100dvh">
+  <div style="width:100%;height:100%;display:flex;flex-direction:column;background:#0b141a;color:#e9edef;font-family:sans-serif">
+    <!-- الهيدر العلوي -->
+    <div style="background:#0b141a;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #1f2c34">
+      <div style="display:flex;align-items:center;gap:18px">
+        <button type="button" onclick="closeStarredModal()" style="background:transparent;border:none;color:#e9edef;font-size:22px;cursor:pointer;padding:0">←</button>
+        <span style="font-size:20px;font-weight:500">Starred</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:18px;position:relative">
+        <button type="button" onclick="toggleStarredSearch()" style="background:transparent;border:none;color:#e9edef;font-size:19px;cursor:pointer">🔍</button>
+        <button type="button" onclick="toggleStarredDots()" style="background:transparent;border:none;color:#e9edef;font-size:21px;cursor:pointer">⋮</button>
+        <div id="starredDotsMenu" style="display:none;position:absolute;top:36px;right:0;background:#233138;border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,0.4);min-width:150px;z-index:20;overflow:hidden">
+          <div onclick="unstarAllMsgs()" style="padding:12px 16px;font-size:14px;color:#e9edef;cursor:pointer">Unstar all</div>
+        </div>
+      </div>
     </div>
-    <div id="starredMsgsList" style="padding:12px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:10px;background:#efeae2"></div>
+
+    <!-- شريط البحث المخفي -->
+    <div id="starredSearchWrap" style="display:none;padding:8px 14px;background:#111b21;border-bottom:1px solid #1f2c34">
+      <input type="text" id="starredSearchInput" oninput="renderStarredList(this.value)" placeholder="Search starred messages..." style="width:100%;padding:8px 12px;border-radius:20px;border:none;background:#202c33;color:#e9edef;outline:none;font-size:14px;box-sizing:border-box">
+    </div>
+
+    <!-- قائمة الرسائل المميزة -->
+    <div id="starredMsgsList" style="flex:1;overflow-y:auto"></div>
   </div>
 </div>
+
 </body>
 </html>
 
