@@ -3484,34 +3484,121 @@ if (typeof syncExtraLabelsWithLang === "function") {
   window.addEventListener("DOMContentLoaded", () => setTimeout(enhanceChatsScreen, 500));
   setInterval(enhanceChatsScreen, 1000);
 })();
-// ===== إخفاء رقم الهاتف من جانب الاسم وإظهار صورة البروفايل الحقيقية =====
-setInterval(() => {
-  const scr = document.getElementById("contactsScreen");
-  if (!scr) return;
+// ===== تثبيت الاسم بنفس حروفه الأصلية وإزالة الرقم بدون رمش أو تضارب =====
+(function cleanContactNamesSmoothly() {
+  const cleanOnce = () => {
+    const scr = document.getElementById("contactsScreen");
+    if (!scr) return;
 
-  scr.querySelectorAll(".contact-item").forEach(item => {
-    // 1. إزالة رقم الموبايل المكتوب بين قوسين بجانب الاسم (مثل: Mohamed (01157192497) -> Mohamed)
-    item.querySelectorAll("div, span").forEach(el => {
-      if (el.children.length === 0) {
-        const txt = el.innerText.trim();
-        const match = txt.match(/^(.+?)\s*\(\+?\d{8,15}\)$/);
-        if (match && match[1].trim()) {
-          el.innerText = match[1].trim();
+    scr.querySelectorAll(".contact-item").forEach(item => {
+      item.querySelectorAll("div, span").forEach(el => {
+        if (el.children.length === 0) {
+          const txt = el.textContent.trim();
+          // إزالة الرقم بين قوسين فقط مع الحفاظ على حروف الاسم كما هي بالضبط
+          const match = txt.match(/^(.+?)\s*\(\+?\d{8,15}\)$/);
+          if (match && match[1].trim() && el.textContent !== match[1].trim()) {
+            el.textContent = match[1].trim();
+          }
+        }
+      });
+
+      // إظهار صورة البروفايل إن وجدت ولم تُعرض بعد
+      const av = item.querySelector(".avatar");
+      if (av && !av.dataset.avChecked && !av.querySelector("img") && typeof usersMap !== "undefined") {
+        av.dataset.avChecked = "1";
+        const nameEl = item.querySelector("div:nth-child(2) div");
+        const cleanName = (nameEl ? nameEl.textContent : "").trim().toLowerCase();
+        const foundUser = Object.values(usersMap).find(u => u && u.name && u.name.trim().toLowerCase() === cleanName);
+        if (foundUser && foundUser.avatar) {
+          av.innerHTML = `<img src="${foundUser.avatar}" style="width:100%;height:100%;border-radius:50%;object-fit:cover">`;
         }
       }
     });
+  };
 
-    // 2. إظهار صورة البروفايل الحقيقية إذا كانت مسجلة للمستخدم
-    const av = item.querySelector(".avatar");
-    if (av && !av.querySelector("img") && typeof usersMap !== "undefined") {
-      const cleanName = (item.querySelector("div:nth-child(2) div")?.innerText || "").trim().toLowerCase();
-      const foundUser = Object.values(usersMap).find(u => u && u.name && u.name.trim().toLowerCase() === cleanName);
-      if (foundUser && foundUser.avatar) {
-        av.innerHTML = `<img src="${foundUser.avatar}" style="width:100%;height:100%;border-radius:50%;object-fit:cover">`;
-      }
+  // مراقبة التغييرات الفعلية في القائمة بدلاً من التكرار العشوائي كل ثانية
+  window.addEventListener("DOMContentLoaded", () => {
+    cleanOnce();
+    const listEl = document.getElementById("contactsList") || document.getElementById("usersList") || document.getElementById("contactsScreen");
+    if (listEl) {
+      const obs = new MutationObserver(() => cleanOnce());
+      obs.observe(listEl, { childList: true, subtree: true });
     }
   });
-}, 800);
+})();
+
+// ===== إصلاح شريط الكتابة + حذف الأيقونة الخضراء + إلغاء القائمة القديمة وضبط شريط التحديد =====
+(function fixChatLayoutAndSelection() {
+  // 1. حقن CSS لإصلاح شريط الكتابة السفلي ومنع القائمة القديمة وتنسيق الشريط العلوي
+  const fixStyle = document.createElement("style");
+  fixStyle.innerHTML = `
+    /* إخفاء الأيقونة الخضراء العائمة */
+    #waNewChatFab {
+      display: none !important;
+    }
+    /* إخفاء نافذة الخيارات القديمة نهائياً */
+    #msgActionModal {
+      display: none !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
+    }
+    /* إعادة شريط كتابة الرسالة لمكانه في أسفل شاشة المحادثة */
+    #chatScreen {
+      display: flex !important;
+      flex-direction: column !important;
+      height: 100dvh !important;
+      overflow: hidden !important;
+    }
+    #chatBox {
+      flex: 1 !important;
+      overflow-y: auto !important;
+    }
+    #chatScreen .bottom-nav,
+    #chatScreen .input-area,
+    #chatScreen > div:last-child {
+      margin-top: auto !important;
+      position: relative !important;
+      bottom: 0 !important;
+    }
+    /* تنسيق شريط التحديد العلوي ليظهر بسطر واحد نظيف مطابق لواتساب */
+    #multiSelectBar {
+      height: 56px !important;
+      padding: 0 14px !important;
+      flex-wrap: nowrap !important;
+      white-space: nowrap !important;
+    }
+    #multiSelectBar button {
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+      padding: 4px 6px !important;
+      font-size: 20px !important;
+      line-height: 1 !important;
+    }
+  `;
+  document.head.appendChild(fixStyle);
+
+  // 2. حذف الأيقونة الخضراء من الصفحة تماماً
+  const removeGreenFab = () => {
+    const fab = document.getElementById("waNewChatFab");
+    if (fab) fab.remove();
+  };
+  removeGreenFab();
+  setInterval(removeGreenFab, 500);
+
+  // 3. إغلاق القائمة القديمة فوراً إذا حاول الكود القديم فتحها
+  setInterval(() => {
+    const oldModal = document.getElementById("msgActionModal");
+    if (oldModal && oldModal.style.display !== "none") {
+      oldModal.style.setProperty("display", "none", "important");
+    }
+    // التأكد أن العداد يعرض الرقم فقط بدون كلمة selected ليظل الشريط بسطر واحد
+    const cnt = document.getElementById("selectedMsgsCount");
+    if (cnt && selectedMsgEls.size > 0) {
+      cnt.innerText = String(selectedMsgEls.size);
+    }
+  }, 150);
+})();
 
 </script>
 <!-- شريط تحديد الرسائل الاحترافي المطابق للصورة -->
