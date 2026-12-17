@@ -2502,8 +2502,19 @@ function applySpeakerState(on) {
   isSpeakerOn = !!on;
   const btn = document.getElementById("speakerCallBtn");
   if (btn) btn.style.background = isSpeakerOn ? "#00a884" : "#2a3942";
-  if (window.AndroidBridge && typeof window.AndroidBridge.setSpeaker === "function") {
-    window.AndroidBridge.setSpeaker(isSpeakerOn);
+
+  const rAud = document.getElementById("remoteAudio");
+  const rVid = document.getElementById("remoteVideo");
+  if (rAud) rAud.volume = isSpeakerOn ? 0.75 : 0.9;
+  if (rVid) rVid.volume = 0.75;
+
+  if (window.AndroidBridge) {
+    if (typeof window.AndroidBridge.setSpeaker === "function") {
+      window.AndroidBridge.setSpeaker(isSpeakerOn);
+    }
+    if (typeof window.AndroidBridge.setProximityActive === "function") {
+      window.AndroidBridge.setProximityActive(!isSpeakerOn && !!activeCallId);
+    }
   }
 }
 
@@ -2511,18 +2522,27 @@ function toggleCallSpeaker() {
   applySpeakerState(!isSpeakerOn);
 }
 
-// ضبط السماعة تلقائياً عند بدء أو استقبال المكالمة (سماعة الأذن للصوت، سبيكر للفيديو)
 const _spOrigStart = startCall;
 startCall = async function(type) {
+  const res = await _spOrigStart(type);
   applySpeakerState(type === "video");
-  return _spOrigStart(type);
+  return res;
 };
 
 const _spOrigAccept = acceptIncomingCall;
 acceptIncomingCall = async function() {
   const isVid = window._incomingCallObj && window._incomingCallObj.call_type === "video";
+  const res = await _spOrigAccept();
   applySpeakerState(isVid);
-  return _spOrigAccept();
+  return res;
+};
+
+const _spOrigEndCall = endCurrentCall;
+endCurrentCall = async function(fromRemote = false) {
+  if (window.AndroidBridge && typeof window.AndroidBridge.setProximityActive === "function") {
+    window.AndroidBridge.setProximityActive(false);
+  }
+  return _spOrigEndCall(fromRemote);
 };
 
 </script>
