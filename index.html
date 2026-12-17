@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Hossam IT APP</title>
+<title>Hossam APP</title>
 
 <style>
 *{box-sizing:border-box}
@@ -291,6 +291,7 @@ body > .input-area {
     <button type="button" class="back-btn" onclick="backToContacts()">➔</button>
     <div class="avatar" id="chatAvatar">P</div>
     <div>
+      <div id="chatTitle">محادثة خاصة</div>
       <div class="status" id="chatStatus">🔒 محادثة خاصة مشفرة</div>
     </div>
   </div>
@@ -845,8 +846,9 @@ async function loadUsers() {
     const info = document.createElement("div");
     info.style.flex = "1";
     const subTxt = unreadCount > 0
-      ? (isEn() ? "💬 New messages!" : "💬 لديك رسائل جديدة!")
-    info.innerHTML = `<div style="font-weight:bold;font-size:16px">${displayTitle}</div><div style="font-size:12px;color:#075e54">${subTxt}</div>`;
+  ? (isEn() ? "🟢 New messages!" : "🟢 لديك رسائل جديدة")
+  : (isEn() ? "🔒 Tap to open private chat" : "🔒 اضغط لفتح المحادثة الخاصة");
+info.innerHTML = `<div style="font-weight:bold;font-size:16px">${displayTitle}</div><div style="font-size:12px;color:#075e54">${subTxt}</div>`;
 
     item.appendChild(av);
     item.appendChild(info);
