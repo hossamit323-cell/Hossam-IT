@@ -1969,9 +1969,15 @@ function closeStatusViewer() {
   clearTimeout(statusSlideTimer);
   document.getElementById("statusViewerModal").style.display = "none";
 }
-
 function toggleViewsList() {
-  async function deleteCurrentStatus() {
+  const dr = document.getElementById("svViewsDrawer");
+  const isOpening = dr.style.display === "none";
+  dr.style.display = isOpening ? "block" : "none";
+  if (isOpening) clearTimeout(statusSlideTimer);
+  else statusSlideTimer = setTimeout(() => nextStatusSlide(), 4000);
+}
+
+async function deleteCurrentStatus() {
   const st = allActiveStatuses[currentStatusIdx];
   if (!st) return;
   clearTimeout(statusSlideTimer);
@@ -1984,13 +1990,6 @@ function toggleViewsList() {
     closeStatusViewer();
     loadStatuses();
   } catch (e) {}
-}
-
-  const dr = document.getElementById("svViewsDrawer");
-  const isOpening = dr.style.display === "none";
-  dr.style.display = isOpening ? "block" : "none";
-  if (isOpening) clearTimeout(statusSlideTimer);
-  else statusSlideTimer = setTimeout(() => nextStatusSlide(), 4000);
 }
 
 }
