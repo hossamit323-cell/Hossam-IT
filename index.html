@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Hossam APP</title>
+<title>Hossam IT Private Chat</title>
+
 <style>
 *{box-sizing:border-box}
 html,body{margin:0!important;padding:0!important;top:0!important;height:100dvh;overflow:hidden;font-family:Tahoma,Arial,sans-serif;background:#ece5dd;display:flex;flex-direction:column}
@@ -845,7 +846,6 @@ async function loadUsers() {
     info.style.flex = "1";
     const subTxt = unreadCount > 0
       ? (isEn() ? "💬 New messages!" : "💬 لديك رسائل جديدة!")
-      : (isEn() ? "🔒 Tap to open private chat" : "🔒 اضغط لفتح المحادثة الخاصة");
     info.innerHTML = `<div style="font-weight:bold;font-size:16px">${displayTitle}</div><div style="font-size:12px;color:#075e54">${subTxt}</div>`;
 
     item.appendChild(av);
