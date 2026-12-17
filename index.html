@@ -3044,23 +3044,25 @@ function getStatusStrings() {
 }
 
 function triggerAddTextStatus() {
-  // فتح نافذة إضافة حالة نصية
-  const addBtn = document.querySelector("[onclick*='addStatusModal'], [onclick*='openAddStatus'], #addStatusBtn");
-  if (addBtn) {
-    addBtn.click();
-  } else {
-    const modal = document.getElementById("addStatusModal");
-    if (modal) modal.style.display = "flex";
+  const btns = Array.from(document.querySelectorAll("button"));
+  const txtBtn = btns.find(b => b.innerText.includes("حالة نصية") || b.innerText.includes("Text status"));
+  if (txtBtn) {
+    txtBtn.click();
+  } else if (typeof openCreateStatusModal === "function") {
+    openCreateStatusModal("text");
   }
 }
 
 function triggerAddPhotoStatus() {
-  triggerAddTextStatus();
-  setTimeout(() => {
-    const fileInp = document.querySelector("#addStatusModal input[type='file']");
-    if (fileInp) fileInp.click();
-  }, 150);
+  const btns = Array.from(document.querySelectorAll("button"));
+  const imgBtn = btns.find(b => b.innerText.includes("حالة صورة") || b.innerText.includes("Photo status"));
+  if (imgBtn) {
+    imgBtn.click();
+  } else if (typeof openCreateStatusModal === "function") {
+    openCreateStatusModal("image");
+  }
 }
+
 
 loadStatuses = async function() {
   const box = document.getElementById("statusesContainer");
@@ -3068,14 +3070,13 @@ loadStatuses = async function() {
   const t = getStatusStrings();
   const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
 
-  // إخفاء أي أزرار إضافة قديمة فوق الحاوية لتظهر الأزرار العائمة الجديدة بوضوح
-  const parent = box.parentElement;
-  if (parent) {
-    parent.style.background = "#0b141a";
-    parent.style.color = "#e9edef";
-    const oldTopBtn = parent.querySelector("button[onclick*='addStatusModal']");
-    if (oldTopBtn) oldTopBtn.style.display = "none";
-  }
+    // إخفاء الشريط العلوي القديم (حالة نصية / حالة صورة)
+  document.querySelectorAll("button").forEach(b => {
+    if (b.innerText.includes("حالة نصية") || b.innerText.includes("حالة صورة") || b.innerText.includes("Text status") || b.innerText.includes("Photo status")) {
+      if (b.parentElement) b.parentElement.style.display = "none";
+    }
+  });
+
 
   try {
     const res = await fetch(`${STATUS_URL}?created_at=gte.${encodeURIComponent(since)}&order=created_at.asc`, { headers: HEADERS, cache: "no-store" });
