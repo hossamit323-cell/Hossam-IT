@@ -2554,19 +2554,36 @@ setInterval(() => {
   }
 }, 500);
 // ===== نظام تحديد أكثر من رسالة (Multi-Select) =====
+// ===== نظام تحديد الرسائل الاحترافي (رد + نجمة + حذف + تحويل + نسخ + تثبيت + تفاعل) =====
 let selectedMsgEls = new Set();
 let msgPressTimer = null;
 
 function updateSelectionBar() {
   const bar = document.getElementById("multiSelectBar");
   const countEl = document.getElementById("selectedMsgsCount");
+  const replyBtn = document.getElementById("waSelReplyBtn");
+  const reactBar = document.getElementById("waReactionBar");
+  const dotsMenu = document.getElementById("waSelDotsMenu");
   if (!bar || !countEl) return;
+
+  const isDark = document.body.classList.contains("dark") || document.body.classList.contains("dark-mode") || localStorage.getItem("dark_mode") === "true";
+  bar.style.background = isDark ? "#1f2c34" : "#075e54";
+
   if (selectedMsgEls.size > 0) {
-    bar.style.display = "flex";
-    countEl.innerText = selectedMsgEls.size + (isEn() ? " selected" : " محدد");
+    bar.style.setProperty("display", "flex", "important");
+    countEl.innerText = String(selectedMsgEls.size);
+    if (replyBtn) replyBtn.style.display = selectedMsgEls.size === 1 ? "inline-block" : "none";
+    if (reactBar) reactBar.style.setProperty("display", selectedMsgEls.size === 1 ? "flex" : "none", "important");
   } else {
-    bar.style.display = "none";
+    bar.style.setProperty("display", "none", "important");
+    if (reactBar) reactBar.style.setProperty("display", "none", "important");
+    if (dotsMenu) dotsMenu.style.display = "none";
   }
+}
+
+function toggleSelDotsMenu() {
+  const m = document.getElementById("waSelDotsMenu");
+  if (m) m.style.display = m.style.display === "none" ? "block" : "none";
 }
 
 function toggleMsgSelect(el) {
@@ -2574,11 +2591,12 @@ function toggleMsgSelect(el) {
   if (selectedMsgEls.has(el)) {
     selectedMsgEls.delete(el);
     el.style.outline = "";
-    el.style.filter = "";
+    el.style.backgroundColor = el.dataset.origBg || "";
   } else {
+    if (!el.dataset.origBg) el.dataset.origBg = el.style.backgroundColor || "";
     selectedMsgEls.add(el);
     el.style.outline = "2px solid #25d366";
-    el.style.filter = "brightness(0.92)";
+    el.style.backgroundColor = "rgba(37, 211, 102, 0.22)";
   }
   updateSelectionBar();
 }
@@ -2586,25 +2604,118 @@ function toggleMsgSelect(el) {
 function clearMsgSelection() {
   selectedMsgEls.forEach(el => {
     el.style.outline = "";
-    el.style.filter = "";
+    el.style.backgroundColor = el.dataset.origBg || "";
   });
   selectedMsgEls.clear();
   updateSelectionBar();
 }
 
+function getCleanMsgText(el) {
+  const clone = el.cloneNode(true);
+  const q = clone.querySelector("div[style*='border-inline-start']");
+  if (q) q.remove();
+  const lines = clone.innerText.trim().split("\n").map(s => s.trim()).filter(Boolean);
+  const bodyLines = lines.filter(l => !/^\d{1,2}:\d{2}/.test(l) && l !== "⭐" && l !== "★" && !l.includes("✓"));
+  return bodyLines.join("\n") || lines[0] || "";
+}
+
+// 1. الرد على الرسالة المحددة (Reply)
+function replySelectedMsg() {
+  if (selectedMsgEls.size !== 1) return;
+  const el = Array.from(selectedMsgEls)[0];
+  const txt = getCleanMsgText(el);
+  clearMsgSelection();
+
+  const inp = document.getElementById("msgInput") || document.querySelector("#chatScreen input[type='text'], #chatScreen textarea");
+  if (inp) {
+    inp.value = `[رد: ${txt.slice(0, 35)}]\n` + inp.value;
+    inp.focus();
+  }
+}
+
+// 2. تحويل الرسائل المحددة لمحادثة أخرى (Forward)
+async function forwardSelectedMsgs() {
+  if (selectedMsgEls.size === 0) return;
+  const texts = Array.from(selectedMsgEls).map(getCleanMsgText).filter(Boolean);
+  clearMsgSelection();
+  if (texts.length === 0) return;
+
+  const target = prompt(isEn() ? "Enter phone number to forward to:" : "أدخل رقم الهاتف المراد تحويل الرسالة إليه:");
+  if (!target || !target.trim()) return;
+
+  const cleanTarget = typeof normPhone === "function" ? normPhone(target.trim()) : target.trim();
+  const cleanMe = typeof normPhone === "function" ? normPhone(user) : String(user);
+  const roomName = [cleanMe, cleanTarget].sort().join("_");
+  const baseMsgUrl = typeof MESSAGES_URL !== "undefined" ? MESSAGES_URL : (typeof SB_URL !== "undefined" ? SB_URL : "");
+
+  if (baseMsgUrl && typeof HEADERS !== "undefined") {
+    for (const t of texts) {
+      await fetch(baseMsgUrl, {
+        method: "POST",
+        headers: HEADERS,
+        body: JSON.stringify({ room: roomName, u: cleanMe, t: "↪️ " + t, seen: false })
+      }).catch(() => {});
+    }
+    alert(isEn() ? "Forwarded successfully!" : "تم تحويل الرسالة بنجاح!");
+  }
+}
+
+// 3. نسخ الرسائل المحددة (Copy)
 function copySelectedMsgs() {
   if (selectedMsgEls.size === 0) return;
-  const texts = Array.from(selectedMsgEls).map(el => el.innerText.trim()).filter(Boolean);
-  const fullText = texts.join("\n\n");
-  if (navigator.clipboard) {
-    navigator.clipboard.writeText(fullText).catch(() => {});
-  }
+  const fullText = Array.from(selectedMsgEls).map(getCleanMsgText).filter(Boolean).join("\n\n");
+  if (navigator.clipboard) navigator.clipboard.writeText(fullText).catch(() => {});
   clearMsgSelection();
 }
 
+// 4. تثبيت الرسالة أعلى الشات (Pin)
+function pinSelectedMsg() {
+  if (selectedMsgEls.size === 0) return;
+  const el = Array.from(selectedMsgEls)[0];
+  const txt = getCleanMsgText(el);
+  clearMsgSelection();
+  if (!txt) return;
+
+  const chatKey = "wc_pin_" + (typeof partner !== "undefined" ? partner : "global");
+  localStorage.setItem(chatKey, txt);
+  showPinnedBanner(txt);
+}
+
+function showPinnedBanner(txt) {
+  const banner = document.getElementById("waPinnedBanner");
+  const label = document.getElementById("waPinnedText");
+  if (banner && label && txt) {
+    label.innerText = txt;
+    banner.style.display = "flex";
+  }
+}
+
+function unpinChatMsg() {
+  const chatKey = "wc_pin_" + (typeof partner !== "undefined" ? partner : "global");
+  localStorage.removeItem(chatKey);
+  const banner = document.getElementById("waPinnedBanner");
+  if (banner) banner.style.display = "none";
+}
+
+// 5. التفاعل بالإيموجي على الرسالة المحددة (Reaction)
+function reactToSelectedMsg(emoji) {
+  if (selectedMsgEls.size !== 1) return;
+  const el = Array.from(selectedMsgEls)[0];
+  let badge = el.querySelector(".wc-react-pill");
+  if (!badge) {
+    badge = document.createElement("div");
+    badge.className = "wc-react-pill";
+    badge.style.cssText = "display:inline-block;background:#233138;color:#fff;border-radius:12px;padding:1px 6px;font-size:13px;margin-top:4px;box-shadow:0 1px 3px rgba(0,0,0,0.3)";
+    el.appendChild(badge);
+  }
+  badge.innerText = emoji;
+  clearMsgSelection();
+}
+
+// 6. حذف الرسائل المحددة (Delete)
 async function deleteSelectedMsgs() {
   if (selectedMsgEls.size === 0) return;
-  if (!confirm(isEn() ? `Delete ${selectedMsgEls.size} selected messages?` : `هل تريد حذف ${selectedMsgEls.size} رسالة محددة؟`)) return;
+  if (!confirm(isEn() ? `Delete ${selectedMsgEls.size} messages?` : `هل تريد حذف ${selectedMsgEls.size} رسالة؟`)) return;
 
   const baseMsgUrl = typeof MESSAGES_URL !== "undefined" ? MESSAGES_URL : (typeof SB_URL !== "undefined" ? SB_URL : "");
   for (const el of Array.from(selectedMsgEls)) {
@@ -2619,38 +2730,41 @@ async function deleteSelectedMsgs() {
   clearMsgSelection();
 }
 
-// تفعيل الضغط المطوّل والنقر المتعدد على فقاعات الرسائل داخل المحادثة
-document.addEventListener("pointerdown", (e) => {
-  const msgEl = e.target.closest("#chatBox > div, .msg, .message, .bubble");
-  if (!msgEl || !document.getElementById("chatBox")?.contains(msgEl)) return;
-  msgPressTimer = setTimeout(() => {
-    toggleMsgSelect(msgEl);
-    msgPressTimer = null;
-  }, 450);
-});
+// تفعيل الضغط المطوّل والنقر المتعدد مع منع قائمة الهاتف الافتراضية
+(function bindMultiSelectGestures() {
+  const findBubble = (target) => {
+    if (!target || !target.closest) return null;
+    if (target.closest("button, input, textarea, header, #multiSelectBar, #waReactionBar, #starredMsgsModal")) return null;
+    return target.closest("#chatBox > div, #messages > div, #chatMessages > div, .msg, .message, .bubble, [data-msg-id]");
+  };
 
-document.addEventListener("pointerup", (e) => {
-  if (msgPressTimer) {
-    clearTimeout(msgPressTimer);
-    msgPressTimer = null;
-    // إذا كان وضع التحديد مفعّلاً بالفعل، أي نقرة سريعة تحدد أو تلغي تحديد الرسالة
-    if (selectedMsgEls.size > 0) {
-      const msgEl = e.target.closest("#chatBox > div, .msg, .message, .bubble");
-      if (msgEl && document.getElementById("chatBox")?.contains(msgEl)) {
-        e.preventDefault();
-        e.stopPropagation();
-        toggleMsgSelect(msgEl);
+  document.addEventListener("contextmenu", (e) => {
+    const b = findBubble(e.target);
+    if (b) { e.preventDefault(); toggleMsgSelect(b); }
+  });
+
+  document.addEventListener("pointerdown", (e) => {
+    const b = findBubble(e.target);
+    if (!b) return;
+    msgPressTimer = setTimeout(() => { toggleMsgSelect(b); msgPressTimer = null; }, 420);
+  });
+
+  document.addEventListener("pointerup", (e) => {
+    if (msgPressTimer) {
+      clearTimeout(msgPressTimer);
+      msgPressTimer = null;
+      if (selectedMsgEls.size > 0) {
+        const b = findBubble(e.target);
+        if (b) { e.preventDefault(); e.stopPropagation(); toggleMsgSelect(b); }
       }
     }
-  }
-}, true);
+  }, true);
 
-document.addEventListener("pointermove", () => {
-  if (msgPressTimer) {
-    clearTimeout(msgPressTimer);
-    msgPressTimer = null;
-  }
-});
+  document.addEventListener("pointermove", () => {
+    if (msgPressTimer) { clearTimeout(msgPressTimer); msgPressTimer = null; }
+  });
+})();
+
 // ===== نظام الرسائل المميزة بنجمة (Starred Messages) =====
 function getStarredStorageKey() {
   const me = String(localStorage.getItem("h_phone") || (typeof user !== "undefined" ? user : "default")).replace(/\D/g, "");
@@ -3370,36 +3484,77 @@ if (typeof syncExtraLabelsWithLang === "function") {
   window.addEventListener("DOMContentLoaded", () => setTimeout(enhanceChatsScreen, 500));
   setInterval(enhanceChatsScreen, 1000);
 })();
+// ===== إخفاء رقم الهاتف من جانب الاسم وإظهار صورة البروفايل الحقيقية =====
+setInterval(() => {
+  const scr = document.getElementById("contactsScreen");
+  if (!scr) return;
+
+  scr.querySelectorAll(".contact-item").forEach(item => {
+    // 1. إزالة رقم الموبايل المكتوب بين قوسين بجانب الاسم (مثل: Mohamed (01157192497) -> Mohamed)
+    item.querySelectorAll("div, span").forEach(el => {
+      if (el.children.length === 0) {
+        const txt = el.innerText.trim();
+        const match = txt.match(/^(.+?)\s*\(\+?\d{8,15}\)$/);
+        if (match && match[1].trim()) {
+          el.innerText = match[1].trim();
+        }
+      }
+    });
+
+    // 2. إظهار صورة البروفايل الحقيقية إذا كانت مسجلة للمستخدم
+    const av = item.querySelector(".avatar");
+    if (av && !av.querySelector("img") && typeof usersMap !== "undefined") {
+      const cleanName = (item.querySelector("div:nth-child(2) div")?.innerText || "").trim().toLowerCase();
+      const foundUser = Object.values(usersMap).find(u => u && u.name && u.name.trim().toLowerCase() === cleanName);
+      if (foundUser && foundUser.avatar) {
+        av.innerHTML = `<img src="${foundUser.avatar}" style="width:100%;height:100%;border-radius:50%;object-fit:cover">`;
+      }
+    }
+  });
+}, 800);
 
 </script>
- <!-- شريط تحديد الرسائل المتعدد (نسخ + نجمة + حذف) -->
-<div id="multiSelectBar" style="display:none;position:fixed;top:0;left:0;right:0;height:56px;background:#075e54;color:#fff;z-index:99995;align-items:center;justify-content:space-between;padding:0 16px;box-shadow:0 2px 8px rgba(0,0,0,0.3)">
-  <div style="display:flex;align-items:center;gap:14px">
-    <button type="button" onclick="clearMsgSelection()" style="background:transparent;border:none;color:#fff;font-size:20px;cursor:pointer">✖</button>
-    <span id="selectedMsgsCount" style="font-weight:bold;font-size:17px">0</span>
-  </div>
+<!-- شريط تحديد الرسائل الاحترافي المطابق للصورة -->
+<div id="multiSelectBar" style="display:none;position:fixed;top:0;left:0;right:0;height:58px;background:#075e54;color:#fff;z-index:999995;align-items:center;justify-content:space-between;padding:0 14px;box-shadow:0 2px 8px rgba(0,0,0,0.3)">
   <div style="display:flex;align-items:center;gap:18px">
-    <button type="button" onclick="starSelectedMsgs()" title="تمييز بنجمة" style="background:transparent;border:none;color:#ffd54f;font-size:21px;cursor:pointer">⭐</button>
-    <button type="button" onclick="copySelectedMsgs()" title="نسخ" style="background:transparent;border:none;color:#fff;font-size:20px;cursor:pointer">📋</button>
-    <button type="button" onclick="deleteSelectedMsgs()" title="حذف المحدد" style="background:transparent;border:none;color:#ffcdd2;font-size:20px;cursor:pointer">🗑️</button>
+    <button type="button" onclick="clearMsgSelection()" style="background:transparent;border:none;color:#fff;font-size:22px;cursor:pointer;padding:0">←</button>
+    <span id="selectedMsgsCount" style="font-weight:bold;font-size:19px">1</span>
+  </div>
+  <div style="display:flex;align-items:center;gap:18px;position:relative">
+    <button type="button" id="waSelReplyBtn" onclick="replySelectedMsg()" title="Reply" style="background:transparent;border:none;color:#fff;font-size:20px;cursor:pointer">↩️</button>
+    <button type="button" onclick="starSelectedMsgs()" title="Star" style="background:transparent;border:none;color:#fff;font-size:20px;cursor:pointer">⭐</button>
+    <button type="button" onclick="deleteSelectedMsgs()" title="Delete" style="background:transparent;border:none;color:#fff;font-size:20px;cursor:pointer">🗑️</button>
+    <button type="button" onclick="forwardSelectedMsgs()" title="Forward" style="background:transparent;border:none;color:#fff;font-size:20px;cursor:pointer">↪️</button>
+    <button type="button" onclick="toggleSelDotsMenu()" title="More" style="background:transparent;border:none;color:#fff;font-size:22px;cursor:pointer;padding:0 4px">⋮</button>
+
+    <!-- قائمة الـ 3 نقاط المطابقة للصورة الثانية -->
+    <div id="waSelDotsMenu" style="display:none;position:absolute;top:42px;right:0;background:#1f2c34;color:#e9edef;border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,0.45);min-width:170px;z-index:999999;overflow:hidden">
+      <div onclick="copySelectedMsgs()" style="padding:14px 18px;font-size:15px;cursor:pointer;border-bottom:1px solid rgba(255,255,255,0.06)">📋 Copy / نسخ</div>
+      <div onclick="pinSelectedMsg()" style="padding:14px 18px;font-size:15px;cursor:pointer">📌 Pin / تثبيت</div>
+    </div>
   </div>
 </div>
 
-<!-- صفحة Starred بتصميم واتساب الداكن المطابق للصورة -->
-<div class="modal-overlay" id="starredMsgsModal" style="z-index:99996;background:#0b141a;padding:0;margin:0;width:100vw;height:100dvh">
-  <div style="width:100%;height:100%;display:flex;flex-direction:column;background:#0b141a;color:#e9edef;font-family:sans-serif">
-    <!-- الهيدر العلوي -->
-    <div style="background:#0b141a;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #1f2c34">
-      <div style="display:flex;align-items:center;gap:18px">
-        <button type="button" onclick="closeStarredModal()" style="background:transparent;border:none;color:#e9edef;font-size:22px;cursor:pointer;padding:0">←</button>
-        <span style="font-size:20px;font-weight:500">Starred</span>
-      </div>
-      <div style="display:flex;align-items:center;gap:18px;position:relative">
-        <button type="button" onclick="toggleStarredSearch()" style="background:transparent;border:none;color:#e9edef;font-size:19px;cursor:pointer">🔍</button>
-        <button type="button" onclick="toggleStarredDots()" style="background:transparent;border:none;color:#e9edef;font-size:21px;cursor:pointer">⋮</button>
-        <div id="starredDotsMenu" style="display:none;position:absolute;top:36px;right:0;background:#233138;border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,0.4);min-width:150px;z-index:20;overflow:hidden">
-          <div onclick="unstarAllMsgs()" style="padding:12px 16px;font-size:14px;color:#e9edef;cursor:pointer">Unstar all</div>
-        </div>
+<!-- شريط التفاعلات السريع (Reactions) -->
+<div id="waReactionBar" style="display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:82px;background:#233138;padding:6px 12px;border-radius:30px;box-shadow:0 4px 16px rgba(0,0,0,0.45);z-index:999994;align-items:center;gap:10px">
+  <span onclick="reactToSelectedMsg('👍')" style="font-size:24px;cursor:pointer">👍</span>
+  <span onclick="reactToSelectedMsg('❤️')" style="font-size:24px;cursor:pointer">❤️</span>
+  <span onclick="reactToSelectedMsg('😂')" style="font-size:24px;cursor:pointer">😂</span>
+  <span onclick="reactToSelectedMsg('😮')" style="font-size:24px;cursor:pointer">😮</span>
+  <span onclick="reactToSelectedMsg('😢')" style="font-size:24px;cursor:pointer">😢</span>
+  <span onclick="reactToSelectedMsg('🙏')" style="font-size:24px;cursor:pointer">🙏</span>
+  <span onclick="reactToSelectedMsg('🥰')" style="font-size:24px;cursor:pointer">🥰</span>
+</div>
+
+<!-- شريط الرسالة المثبتة (Pinned Message) أعلى المحادثة -->
+<div id="waPinnedBanner" style="display:none;position:fixed;top:56px;left:0;right:0;background:#1f2c34;color:#e9edef;padding:8px 14px;z-index:900;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,0.08);font-size:13px">
+  <div style="display:flex;align-items:center;gap:8px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">
+    <span>📌</span>
+    <span id="waPinnedText" style="overflow:hidden;text-overflow:ellipsis"></span>
+  </div>
+  <button type="button" onclick="unpinChatMsg()" style="background:transparent;border:none;color:#8696a0;font-size:16px;cursor:pointer">✖</button>
+</div>
+
       </div>
     </div>
 
