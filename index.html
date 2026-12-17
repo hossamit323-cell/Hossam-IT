@@ -2976,6 +2976,49 @@ function starSingleOrSelectedMsgs() {
   if (typeof draw === "function") draw();
   alert(isEn() ? "Starred ⭐" : "تم التمييز بنجمة ⭐");
 }
+// ===== مزامنة لغة زر الرسائل المميزة والشريط السفلي تلقائياً =====
+function syncExtraLabelsWithLang() {
+  const savedLang = localStorage.getItem("app_lang") || localStorage.getItem("lang") || document.documentElement.lang || "";
+  const isEnglish = savedLang.toLowerCase().startsWith("en") || (typeof isEn === "function" && isEn());
+
+  // 1. تحديث زر الرسائل المميزة بنجمة في قائمة الـ 3 نقاط
+  const starMenuSpan = document.querySelector("#autoStarredMenuItem span");
+  if (starMenuSpan) {
+    starMenuSpan.innerText = isEnglish ? "Starred Messages" : "الرسائل المميزة بنجمة";
+  }
+
+  // 2. تحديث نصوص الشريط السفلي (الدردشات / الحالات / المكالمات)
+  const navReplacements = isEnglish
+    ? { "الدردشات": "Chats", "المحادثات": "Chats", "الحالات": "Updates", "الحالة": "Status", "المكالمات": "Calls" }
+    : { "Chats": "الدردشات", "Updates": "الحالات", "Status": "الحالات", "Calls": "المكالمات" };
+
+  document.querySelectorAll("nav span, nav div, .bottom-nav span, .bottom-nav div, [id*='tab' i] span, [id*='nav' i] span").forEach(el => {
+    if (el.children.length === 0) {
+      const txt = el.innerText.trim();
+      if (navReplacements[txt]) {
+        el.innerText = navReplacements[txt];
+      }
+    }
+  });
+
+  // 3. تحديث عنوان صفحة الرسائل المميزة بنجمة
+  const starredHeader = document.querySelector("#starredMsgsModal span");
+  if (starredHeader && (starredHeader.innerText === "Starred" || starredHeader.innerText === "الرسائل المميزة بنجمة")) {
+    starredHeader.innerText = isEnglish ? "Starred Messages" : "الرسائل المميزة بنجمة";
+  }
+}
+
+// تشغيل المزامنة عند تحميل الصفحة وعند تغيير اللغة في أي وقت
+window.addEventListener("DOMContentLoaded", () => setTimeout(syncExtraLabelsWithLang, 900));
+if (typeof setAppLang === "function") {
+  const _origSetAppLang = setAppLang;
+  setAppLang = function(lang) {
+    const res = _origSetAppLang(lang);
+    setTimeout(syncExtraLabelsWithLang, 50);
+    return res;
+  };
+}
+setInterval(syncExtraLabelsWithLang, 1500);
 
 </script>
  <!-- شريط تحديد الرسائل المتعدد (نسخ + نجمة + حذف) -->
