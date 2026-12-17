@@ -3020,6 +3020,186 @@ if (typeof setAppLang === "function") {
   };
 }
 setInterval(syncExtraLabelsWithLang, 1500);
+// ===== تصميم صفحة الحالات (Status) المطابق للصورة مع دعم العربية والإنجليزية =====
+function getStatusStrings() {
+  const savedLang = localStorage.getItem("app_lang") || localStorage.getItem("lang") || document.documentElement.lang || "";
+  const en = savedLang.toLowerCase().startsWith("en") || (typeof isEn === "function" && isEn());
+  return en ? {
+    title: "Status",
+    addTitle: "Add status",
+    addSub: "Tap to add status update",
+    myStatus: "My status",
+    recent: "Recent updates",
+    noRecent: "No recent updates from contacts",
+    photoSt: "📷 Photo status"
+  } : {
+    title: "الحالة",
+    addTitle: "إضافة حالة",
+    addSub: "انقر لإضافة تحديث للحالة",
+    myStatus: "حالتي",
+    recent: "التحديثات الأخيرة",
+    noRecent: "لا توجد تحديثات حديثة من جهات الاتصال",
+    photoSt: "📷 حالة صورة"
+  };
+}
+
+function triggerAddTextStatus() {
+  // فتح نافذة إضافة حالة نصية
+  const addBtn = document.querySelector("[onclick*='addStatusModal'], [onclick*='openAddStatus'], #addStatusBtn");
+  if (addBtn) {
+    addBtn.click();
+  } else {
+    const modal = document.getElementById("addStatusModal");
+    if (modal) modal.style.display = "flex";
+  }
+}
+
+function triggerAddPhotoStatus() {
+  triggerAddTextStatus();
+  setTimeout(() => {
+    const fileInp = document.querySelector("#addStatusModal input[type='file']");
+    if (fileInp) fileInp.click();
+  }, 150);
+}
+
+loadStatuses = async function() {
+  const box = document.getElementById("statusesContainer");
+  if (!box) return;
+  const t = getStatusStrings();
+  const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+
+  // إخفاء أي أزرار إضافة قديمة فوق الحاوية لتظهر الأزرار العائمة الجديدة بوضوح
+  const parent = box.parentElement;
+  if (parent) {
+    parent.style.background = "#0b141a";
+    parent.style.color = "#e9edef";
+    const oldTopBtn = parent.querySelector("button[onclick*='addStatusModal']");
+    if (oldTopBtn) oldTopBtn.style.display = "none";
+  }
+
+  try {
+    const res = await fetch(`${STATUS_URL}?created_at=gte.${encodeURIComponent(since)}&order=created_at.asc`, { headers: HEADERS, cache: "no-store" });
+    if (!res.ok) return;
+    allActiveStatuses = await res.json();
+
+    const myPh = typeof normPhone === "function" ? normPhone(user) : String(user);
+    const meObj = (typeof usersMap !== "undefined" && usersMap[myPh]) ? usersMap[myPh] : {};
+    const myStatuses = allActiveStatuses.filter(s => (typeof normPhone === "function" ? normPhone(s.phone) : s.phone) === myPh);
+    const othersStatuses = allActiveStatuses.filter(s => (typeof normPhone === "function" ? normPhone(s.phone) : s.phone) !== myPh);
+
+    box.innerHTML = "";
+    box.style.cssText = "background:#0b141a;color:#e9edef;min-height:78vh;padding:12px 16px 90px;position:relative;box-sizing:border-box";
+
+    // 1. عنوان Status / الحالة
+    const header = document.createElement("div");
+    header.style.cssText = "font-size:20px;font-weight:bold;color:#e9edef;margin-bottom:16px";
+    header.innerText = t.title;
+    box.appendChild(header);
+
+    // 2. صف "حالتي / Add status" مع صورة البروفايل وزر + الأخضر
+    const myRow = document.createElement("div");
+    myRow.style.cssText = "display:flex;align-items:center;justify-content:space-between;padding:8px 0;cursor:pointer;margin-bottom:18px";
+
+    const myLeft = document.createElement("div");
+    myLeft.style.cssText = "display:flex;align-items:center;gap:14px";
+
+    const avWrap = document.createElement("div");
+    avWrap.style.cssText = "position:relative;width:52px;height:52px";
+
+    const av = document.createElement("div");
+    av.className = "avatar";
+    av.style.cssText = `width:52px;height:52px;border-radius:50%;${myStatuses.length > 0 ? "border:2.5px solid #25d366;padding:2px;" : ""}`;
+    if (typeof setAvatarEl === "function") setAvatarEl(av, meObj.name || myPh, meObj.avatar);
+    avWrap.appendChild(av);
+
+    if (myStatuses.length === 0) {
+      const plusBadge = document.createElement("div");
+      plusBadge.style.cssText = "position:absolute;bottom:0;right:0;width:20px;height:20px;border-radius:50%;background:#25d366;color:#0b141a;font-weight:bold;font-size:15px;display:flex;align-items:center;justify-content:center;border:2px solid #0b141a";
+      plusBadge.innerText = "+";
+      avWrap.appendChild(plusBadge);
+    }
+
+    const myInfo = document.createElement("div");
+    if (myStatuses.length > 0) {
+      const lastMy = myStatuses[myStatuses.length - 1];
+      const dt = new Date(lastMy.created_at);
+      const tm = dt.getHours().toString().padStart(2, "0") + ":" + dt.getMinutes().toString().padStart(2, "0");
+      const totalViews = Array.isArray(lastMy.views) ? lastMy.views.length : 0;
+      myInfo.innerHTML = `<div style="font-weight:bold;font-size:16px;color:#e9edef">${t.myStatus}</div><div style="font-size:13px;color:#8696a0">${tm} • 👁️ ${totalViews}</div>`;
+      myRow.onclick = () => {
+        const firstMyIdx = allActiveStatuses.findIndex(x => x.id === myStatuses[0].id);
+        openStatusSlide(firstMyIdx >= 0 ? firstMyIdx : 0);
+      };
+    } else {
+      myInfo.innerHTML = `<div style="font-weight:bold;font-size:16px;color:#e9edef">${t.addTitle}</div><div style="font-size:13px;color:#8696a0">${t.addSub}</div>`;
+      myRow.onclick = () => triggerAddTextStatus();
+    }
+
+    myLeft.appendChild(avWrap);
+    myLeft.appendChild(myInfo);
+    myRow.appendChild(myLeft);
+    box.appendChild(myRow);
+
+    // 3. عنوان قسم التحديثات الأخيرة (Recent updates)
+    const secTitle = document.createElement("div");
+    secTitle.style.cssText = "font-size:14px;font-weight:bold;color:#8696a0;margin:10px 0 12px";
+    secTitle.innerText = t.recent;
+    box.appendChild(secTitle);
+
+    if (othersStatuses.length === 0) {
+      const emptyMsg = document.createElement("div");
+      emptyMsg.style.cssText = "color:#8696a0;font-size:13px;padding:12px 0";
+      emptyMsg.innerText = t.noRecent;
+      box.appendChild(emptyMsg);
+    } else {
+      othersStatuses.forEach((st) => {
+        const realIdx = allActiveStatuses.findIndex(x => x.id === st.id);
+        const uObj = (typeof usersMap !== "undefined" && typeof normPhone === "function") ? (usersMap[normPhone(st.phone)] || {}) : {};
+        const dispName = (uObj.name && uObj.name !== st.phone) ? uObj.name : (st.name || st.phone);
+        const dt = new Date(st.created_at);
+        const timeStr = dt.getHours().toString().padStart(2, "0") + ":" + dt.getMinutes().toString().padStart(2, "0");
+
+        const item = document.createElement("div");
+        item.style.cssText = "display:flex;align-items:center;gap:14px;padding:10px 0;cursor:pointer";
+
+        const oAv = document.createElement("div");
+        oAv.className = "avatar";
+        oAv.style.cssText = "width:50px;height:50px;border-radius:50%;border:2.5px solid #25d366;padding:2px";
+        if (typeof setAvatarEl === "function") setAvatarEl(oAv, dispName, uObj.avatar);
+
+        const oInfo = document.createElement("div");
+        oInfo.innerHTML = `<div style="font-weight:bold;font-size:16px;color:#e9edef">${dispName}</div><div style="font-size:13px;color:#8696a0">${st.image_url ? t.photoSt : (st.text_content || "").slice(0, 32)} • ${timeStr}</div>`;
+
+        item.appendChild(oAv);
+        item.appendChild(oInfo);
+        item.onclick = () => openStatusSlide(realIdx);
+        box.appendChild(item);
+      });
+    }
+
+    // 4. الأزرار العائمة في الأسفل (القلم الرمادي للنص + الكاميرا الخضراء للصورة) كما في الصورة
+    const fabs = document.createElement("div");
+    fabs.style.cssText = "position:fixed;bottom:76px;right:18px;display:flex;flex-direction:column;align-items:center;gap:14px;z-index:50";
+    fabs.innerHTML = `
+      <button type="button" onclick="triggerAddTextStatus()" style="width:44px;height:44px;border-radius:14px;border:none;background:#233138;color:#e9edef;font-size:18px;cursor:pointer;box-shadow:0 3px 8px rgba(0,0,0,0.4)">✏️</button>
+      <button type="button" onclick="triggerAddPhotoStatus()" style="width:56px;height:56px;border-radius:16px;border:none;background:#25d366;color:#0b141a;font-size:22px;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,0.45)">📷</button>
+    `;
+    box.appendChild(fabs);
+  } catch (e) {}
+};
+
+// إعادة رسم الحالات تلقائياً عند تغيير اللغة إذا كانت صفحة الحالات مفتوحة
+if (typeof syncExtraLabelsWithLang === "function") {
+  const _prevSync = syncExtraLabelsWithLang;
+  syncExtraLabelsWithLang = function() {
+    _prevSync();
+    const box = document.getElementById("statusesContainer");
+    if (box && box.offsetParent !== null && box.dataset.lastLang !== (localStorage.getItem("app_lang") || document.documentElement.lang)) {
+      box.dataset.lastLang = localStorage.getItem("app_lang") || document.documentElement.lang;
+      loadStatuses();
+    }
+  };
+}
 
 </script>
  <!-- شريط تحديد الرسائل المتعدد (نسخ + نجمة + حذف) -->
