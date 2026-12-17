@@ -2803,6 +2803,58 @@ window.addEventListener("DOMContentLoaded", () => {
     }
   }, 800);
 });
+// إصلاح التحديد المتعدد وإظهار شريط النجمة والنسخ والحذف فوق كل الشاشات
+(function() {
+  const findMsgBubble = (target) => {
+    if (!target || !target.closest) return null;
+    // استبعاد الأزرار والمدخلات وشريط الإدخال السفلي والعلوي
+    if (target.closest("button, input, textarea, header, #multiSelectBar, #starredMsgsModal")) return null;
+    return target.closest("#chatBox > div, #messages > div, #chatMessages > div, .msg, .message, .bubble, [data-msg-id]");
+  };
+
+  const showBarForce = () => {
+    const bar = document.getElementById("multiSelectBar");
+    const countEl = document.getElementById("selectedMsgsCount");
+    if (!bar || !countEl) return;
+    if (selectedMsgEls.size > 0) {
+      bar.style.setProperty("display", "flex", "important");
+      bar.style.setProperty("z-index", "999999", "important");
+      countEl.innerText = selectedMsgEls.size + (typeof isEn === "function" && isEn() ? " selected" : " محدد");
+    } else {
+      bar.style.setProperty("display", "none", "important");
+    }
+  };
+
+  // ربط التحديث الإجباري للشريط
+  updateSelectionBar = showBarForce;
+
+  // منع قائمة النسخ الافتراضية للموبايل عند الضغط المطوّل على الرسالة
+  document.addEventListener("contextmenu", (e) => {
+    const bubble = findMsgBubble(e.target);
+    if (bubble) {
+      e.preventDefault();
+      toggleMsgSelect(bubble);
+    }
+  });
+
+  let holdTimer = null;
+  document.addEventListener("touchstart", (e) => {
+    const bubble = findMsgBubble(e.target);
+    if (!bubble || e.touches.length !== 1) return;
+    holdTimer = setTimeout(() => {
+      toggleMsgSelect(bubble);
+      holdTimer = null;
+    }, 450);
+  }, { passive: true });
+
+  document.addEventListener("touchend", () => {
+    if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+  });
+
+  document.addEventListener("touchmove", () => {
+    if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+  }, { passive: true });
+})();
 
 </script>
  <!-- شريط تحديد الرسائل المتعدد (نسخ + نجمة + حذف) -->
