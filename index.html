@@ -414,11 +414,11 @@ body > .input-area {
   </div>
 </div>
 
-<!-- نافذة عرض الحالة المتطورة -->
-<div class="modal-overlay" id="statusViewerModal" style="z-index:2750;background:rgba(0,0,0,0.95)" onclick="closeStatusViewer()">
-  <div style="width:100%;max-width:420px;height:88vh;display:flex;flex-direction:column;justify-content:space-between;padding:14px;color:#fff;position:relative" onclick="event.stopPropagation()">
+<!-- نافذة عرض الحالة ملء الشاشة 100% -->
+<div class="modal-overlay" id="statusViewerModal" style="z-index:99990;background:#000;padding:0;margin:0;width:100vw;height:100dvh">
+  <div style="width:100%;height:100%;display:flex;flex-direction:column;justify-content:space-between;padding:16px;box-sizing:border-box;color:#fff;position:relative;user-select:none">
     <!-- شريط التقدم العلوي بالثواني -->
-    <div id="svProgressBars" style="display:flex;gap:4px;margin-bottom:10px"></div>
+    <div id="svProgressBars" style="display:flex;gap:4px;margin-bottom:10px;z-index:10"></div>
 
     <!-- رأس الحالة -->
     <div style="display:flex;justify-content:space-between;align-items:center;z-index:10">
@@ -426,20 +426,18 @@ body > .input-area {
         <div id="svAuthor" style="font-weight:bold;font-size:16px"></div>
         <div id="svTime" style="font-size:12px;color:#ccc"></div>
       </div>
-      <button type="button" onclick="closeStatusViewer()" style="background:transparent;border:none;color:#fff;font-size:22px;cursor:pointer">✖</button>
+      <button type="button" onclick="closeStatusViewer()" style="background:transparent;border:none;color:#fff;font-size:24px;cursor:pointer;padding:4px 8px">✖</button>
     </div>
 
-    <!-- محتوى الحالة + مناطق اللمس للتقليب -->
-    <div style="position:relative;flex:1;display:flex;align-items:center;justify-content:center;margin:12px 0">
-      <div onclick="prevStatusSlide()" style="position:absolute;top:0;bottom:0;right:0;width:35%;z-index:5;cursor:pointer"></div>
-      <div onclick="nextStatusSlide()" style="position:absolute;top:0;bottom:0;left:0;width:65%;z-index:5;cursor:pointer"></div>
-      <div id="svBody" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;border-radius:16px;padding:20px;text-align:center;font-size:22px;font-weight:bold;overflow:hidden"></div>
+    <!-- محتوى الحالة + الإيقاف عند اللمس + التقليب -->
+    <div id="svTouchZone" onpointerdown="onStoryPointerDown(event)" onpointerup="onStoryPointerUp(event)" style="position:relative;flex:1;display:flex;align-items:center;justify-content:center;margin:12px 0;cursor:pointer">
+      <div id="svBody" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;border-radius:16px;padding:20px;box-sizing:border-box;text-align:center;font-size:22px;font-weight:bold;overflow:hidden"></div>
     </div>
 
     <!-- شريط المشاهدات والحذف (يظهر لصاحب الحالة) -->
     <div id="svViewsFooter" style="display:none;text-align:center;z-index:10">
       <div style="display:flex;gap:10px;justify-content:center">
-        <button type="button" onclick="toggleViewsList()" style="background:rgba(255,255,255,0.15);border:none;color:#fff;padding:8px 18px;border-radius:20px;font-size:14px;cursor:pointer">
+        <button type="button" onclick="toggleViewsList()" style="background:rgba(255,255,255,0.18);border:none;color:#fff;padding:8px 18px;border-radius:20px;font-size:14px;cursor:pointer">
           👁️ <span id="svViewsCount">0</span> مشاهدة ▲
         </button>
         <button type="button" onclick="deleteCurrentStatus()" style="background:#e53935;border:none;color:#fff;padding:8px 16px;border-radius:20px;font-size:14px;cursor:pointer">
@@ -450,6 +448,7 @@ body > .input-area {
     </div>
   </div>
 </div>
+
 
 
 <!-- شاشة المكالمات الصوتية والفيديو الحية -->
@@ -2385,6 +2384,105 @@ window.debugCalls = async function() {
     alert("خطأ اتصال: " + e.message);
   }
 };
+// 1. الإيقاف المؤقت للاستوري عند الضغط في أي مكان في الشاشة
+let storyHoldStart = 0;
+let storyRemainingMs = 5000;
+let storySlideStartedAt = 0;
+
+function pauseStoryTimer() {
+  clearTimeout(statusSlideTimer);
+  const elapsed = Date.now() - storySlideStartedAt;
+  storyRemainingMs = Math.max(800, storyRemainingMs - elapsed);
+  const activeFill = document.querySelector("#svProgressBars .sv-active-fill");
+  if (activeFill) {
+    const computedW = window.getComputedStyle(activeFill).width;
+    activeFill.style.transition = "none";
+    activeFill.style.width = computedW;
+  }
+}
+
+function resumeStoryTimer() {
+  clearTimeout(statusSlideTimer);
+  storySlideStartedAt = Date.now();
+  const activeFill = document.querySelector("#svProgressBars .sv-active-fill");
+  if (activeFill) {
+    activeFill.style.transition = `width ${storyRemainingMs}ms linear`;
+    activeFill.style.width = "100%";
+  }
+  statusSlideTimer = setTimeout(() => nextStatusSlide(), storyRemainingMs);
+}
+
+function onStoryPointerDown(e) {
+  storyHoldStart = Date.now();
+  pauseStoryTimer();
+}
+
+function onStoryPointerUp(e) {
+  const heldDuration = Date.now() - storyHoldStart;
+  // إذا كان المستخدم ضاغطاً مطولاً للقراءة (> 250ms) يكمل العد من حيث توقف دون أن يقلب
+  if (heldDuration > 250) {
+    resumeStoryTimer();
+    return;
+  }
+  // إذا كانت نقرة سريعة يقلب لليمين أو اليسار
+  const rect = e.currentTarget.getBoundingClientRect();
+  const clickX = e.clientX - rect.left;
+  if (clickX > rect.width * 0.65) {
+    prevStatusSlide();
+  } else {
+    nextStatusSlide();
+  }
+}
+
+// ربط إعادة ضبط العداد عند فتح أي شريحة حالة
+const _origOpenStatusSlide = openStatusSlide;
+openStatusSlide = async function(idx) {
+  storyRemainingMs = 5000;
+  storySlideStartedAt = Date.now();
+  await _origOpenStatusSlide(idx);
+  const bars = document.querySelectorAll("#svProgressBars > div > div");
+  if (bars[idx]) bars[idx].classList.add("sv-active-fill");
+  try {
+    if (!history.state || !history.state.inStory) {
+      history.pushState({ inStory: true }, "");
+    }
+  } catch (e) {}
+};
+
+// 2. السحب من الجنب أو زر الرجوع للخروج من الاستوري فقط (وليس من البرنامج كله)
+window.addEventListener("popstate", () => {
+  const stModal = document.getElementById("statusViewerModal");
+  if (stModal && stModal.style.display === "flex") {
+    closeStatusViewer();
+  }
+});
+
+let storySwipeX = 0, storySwipeY = 0;
+document.addEventListener("touchstart", (e) => {
+  if (e.touches.length === 1) {
+    storySwipeX = e.touches[0].clientX;
+    storySwipeY = e.touches[0].clientY;
+  }
+}, { passive: true });
+
+document.addEventListener("touchend", (e) => {
+  const stModal = document.getElementById("statusViewerModal");
+  if (!stModal || stModal.style.display !== "flex" || e.changedTouches.length !== 1) return;
+  const dx = e.changedTouches[0].clientX - storySwipeX;
+  const dy = Math.abs(e.changedTouches[0].clientY - storySwipeY);
+  const w = window.innerWidth;
+  if ((storySwipeX < 50 && dx > 85) || (storySwipeX > w - 50 && dx < -85)) {
+    if (dy < 70) {
+      closeStatusViewer();
+    }
+  }
+}, { passive: true });
+setInterval(() => {
+  const ph = localStorage.getItem("h_phone") || (typeof user !== "undefined" ? user : "");
+  if (ph && window.AndroidBridge && typeof window.AndroidBridge.saveUserPhone === "function") {
+    window.AndroidBridge.saveUserPhone(String(ph));
+  }
+}, 4000);
 
 </script>
 </body>
