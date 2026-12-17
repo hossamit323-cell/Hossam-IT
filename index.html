@@ -3732,6 +3732,273 @@ if (typeof syncExtraLabelsWithLang === "function") {
   window.addEventListener("DOMContentLoaded", () => setTimeout(applyFullTranslation, 400));
   setInterval(applyFullTranslation, 700);
 })();
+// ===== نظام تحديد المحادثات بالضغط المطوّل وإخفاء زر Delete الأحمر =====
+(function setupChatListMultiSelect() {
+  let selectedChatRows = new Set();
+  let chatHoldTimer = null;
+
+  // إخفاء زر Delete الأحمر من كل صفوف المحادثات مع الإبقاء عليه في الخلفية لتشغيل الحذف عند الحاجة
+  const hideRedDeleteBtns = () => {
+    const scr = document.getElementById("contactsScreen");
+    if (!scr) return;
+    scr.querySelectorAll(".contact-item button").forEach(btn => {
+      const txt = (btn.innerText || "").toLowerCase();
+      if (txt.includes("delete") || txt.includes("حذف") || btn.style.backgroundColor.includes("rgb(229") || btn.className.includes("del")) {
+        btn.dataset.hiddenDelBtn = "1";
+        btn.style.setProperty("display", "none", "important");
+      }
+    });
+    // ترتيب المحادثات المثبتة في الأعلى تلقائياً
+    const pinnedSet = getPinnedChatsSet();
+    const listParent = scr.querySelector(".contact-item")?.parentElement;
+    if (listParent && pinnedSet.size > 0) {
+      Array.from(listParent.querySelectorAll(".contact-item")).forEach(row => {
+        const key = getChatRowKey(row);
+        if (pinnedSet.has(key)) {
+          listParent.insertBefore(row, listParent.firstChild);
+          if (!row.querySelector(".wc-chat-pin-icon")) {
+            const pinTag = document.createElement("span");
+            pinTag.className = "wc-chat-pin-icon";
+            pinTag.innerText = " 📌";
+            pinTag.style.cssText = "font-size:13px;margin-inline-start:auto;opacity:0.75";
+            row.appendChild(pinTag);
+          }
+        }
+      });
+    }
+  };
+
+  function getChatRowKey(row) {
+    const nameDiv = row.querySelector("div:nth-child(2) div");
+    return (nameDiv ? nameDiv.innerText.trim() : row.innerText.trim().split("\n")[0]);
+  }
+
+  function getPinnedChatsSet() {
+    try {
+      return new Set(JSON.parse(localStorage.getItem("wc_pinned_chats") || "[]"));
+    } catch (e) { return new Set(); }
+  }
+
+  function savePinnedChatsSet(setObj) {
+    localStorage.setItem("wc_pinned_chats", JSON.stringify(Array.from(setObj)));
+  }
+
+  function updateChatSelBar() {
+    const bar = document.getElementById("chatSelectTopBar");
+    const cnt = document.getElementById("selectedChatsCount");
+    const selAllLbl = document.getElementById("selectAllChatsMenuItem");
+    if (!bar || !cnt) return;
+
+    const isDark = document.body.classList.contains("dark") || document.body.classList.contains("dark-mode") || localStorage.getItem("dark_mode") === "true";
+    bar.style.background = isDark ? "#1f2c34" : "#075e54";
+    if (selAllLbl) selAllLbl.innerText = (typeof isEn === "function" && isEn()) ? "Select all" : "تحديد الكل";
+
+    if (selectedChatRows.size > 0) {
+      bar.style.setProperty("display", "flex", "important");
+      cnt.innerText = String(selectedChatRows.size);
+    } else {
+      bar.style.setProperty("display", "none", "important");
+      const dots = document.getElementById("chatSelDotsMenu");
+      if (dots) dots.style.display = "none";
+    }
+  }
+
+  function toggleChatRowSelect(row) {
+    if (!row) return;
+    const isDark = document.body.classList.contains("dark") || document.body.classList.contains("dark-mode") || localStorage.getItem("dark_mode") === "true";
+    const activeBg = isDark ? "#153028" : "#e7fce3";
+
+    if (selectedChatRows.has(row)) {
+      selectedChatRows.delete(row);
+      row.style.setProperty("background", "", "important");
+      const chk = row.querySelector(".wc-chat-check");
+      if (chk) chk.remove();
+    } else {
+      selectedChatRows.add(row);
+      row.style.setProperty("background", activeBg, "important");
+      const av = row.querySelector(".avatar");
+      if (av && !row.querySelector(".wc-chat-check")) {
+        av.style.position = "relative";
+        const chk = document.createElement("span");
+        chk.className = "wc-chat-check";
+        chk.innerText = "✓";
+        chk.style.cssText = "position:absolute;bottom:-2px;right:-2px;width:20px;height:20px;border-radius:50%;background:#25d366;color:#fff;font-size:12px;font-weight:bold;display:flex;align-items:center;justify-content:center;border:2px solid #fff";
+        av.appendChild(chk);
+      }
+    }
+    updateChatSelBar();
+  }
+
+  window.clearChatListSelection = function() {
+    selectedChatRows.forEach(row => {
+      row.style.setProperty("background", "", "important");
+      const chk = row.querySelector(".wc-chat-check");
+      if (chk) chk.remove();
+    });
+    selectedChatRows.clear();
+    updateChatSelBar();
+  };
+
+  window.toggleChatSelDots = function() {
+    const m = document.getElementById("chatSelDotsMenu");
+    if (m) m.style.display = m.style.display === "none" ? "block" : "none";
+  };
+
+  window.selectAllChatsInList = function() {
+    document.getElementById("chatSelDotsMenu").style.display = "none";
+    const scr = document.getElementById("contactsScreen");
+    if (!scr) return;
+    scr.querySelectorAll(".contact-item").forEach(row => {
+      if (!selectedChatRows.has(row)) toggleChatRowSelect(row);
+    });
+  };
+
+  window.pinSelectedChats = function() {
+    const pinned = getPinnedChatsSet();
+    selectedChatRows.forEach(row => {
+      const key = getChatRowKey(row);
+      if (pinned.has(key)) {
+        pinned.delete(key);
+        const ic = row.querySelector(".wc-chat-pin-icon");
+        if (ic) ic.remove();
+      } else {
+        pinned.add(key);
+      }
+    });
+    savePinnedChatsSet(pinned);
+    clearChatListSelection();
+    hideRedDeleteBtns();
+  };
+
+  window.deleteSelectedChats = function() {
+    if (selectedChatRows.size === 0) return;
+    const rows = Array.from(selectedChatRows);
+    clearChatListSelection();
+    // استدعاء زر الحذف الأصلي المخفي لكل محادثة محددة
+    rows.forEach(row => {
+      const delBtn = row.querySelector("button[data-hidden-del-btn='1']") || row.querySelector("button");
+      if (delBtn) delBtn.click();
+    });
+  };
+
+  window.archiveSelectedChats = function() {
+    selectedChatRows.forEach(row => {
+      row.style.display = "none";
+    });
+    clearChatListSelection();
+  };
+
+  // تفعيل الضغط المطوّل والنقر المتعدد على صفوف المحادثات
+  document.addEventListener("contextmenu", (e) => {
+    const row = e.target.closest("#contactsScreen .contact-item");
+    if (row) { e.preventDefault(); toggleChatRowSelect(row); }
+  });
+
+  document.addEventListener("pointerdown", (e) => {
+    const row = e.target.closest("#contactsScreen .contact-item");
+    if (!row) return;
+    chatHoldTimer = setTimeout(() => {
+      toggleChatRowSelect(row);
+      chatHoldTimer = null;
+    }, 450);
+  });
+
+  document.addEventListener("pointerup", (e) => {
+    if (chatHoldTimer) {
+      clearTimeout(chatHoldTimer);
+      chatHoldTimer = null;
+      if (selectedChatRows.size > 0) {
+        const row = e.target.closest("#contactsScreen .contact-item");
+        if (row) {
+          e.preventDefault();
+          e.stopPropagation();
+          toggleChatRowSelect(row);
+        }
+      }
+    }
+  }, true);
+
+  document.addEventListener("pointermove", () => {
+    if (chatHoldTimer) { clearTimeout(chatHoldTimer); chatHoldTimer = null; }
+  });
+
+  window.addEventListener("DOMContentLoaded", hideRedDeleteBtns);
+  setInterval(hideRedDeleteBtns, 500);
+})();
+// ===== تثبيت الوضع الداكن واللغة بشكل دائم حتى بعد إغلاق التطبيق =====
+(function persistThemeAndLangForever() {
+  const THEME_KEY = "wc_saved_theme"; // "dark" | "light"
+  const LANG_KEY = "wc_saved_lang";   // "ar" | "en"
+
+  function applySavedPrefsNow() {
+    const savedTheme = localStorage.getItem(THEME_KEY);
+    if (savedTheme === "dark") {
+      document.body.classList.add("dark", "dark-mode", "dark-theme");
+      document.documentElement.setAttribute("data-theme", "dark");
+      localStorage.setItem("dark_mode", "true");
+      localStorage.setItem("theme", "dark");
+    } else if (savedTheme === "light") {
+      document.body.classList.remove("dark", "dark-mode", "dark-theme");
+      document.documentElement.setAttribute("data-theme", "light");
+      localStorage.setItem("dark_mode", "false");
+      localStorage.setItem("theme", "light");
+    }
+
+    const savedLang = localStorage.getItem(LANG_KEY);
+    if (savedLang === "en" || savedLang === "ar") {
+      document.documentElement.lang = savedLang;
+      document.documentElement.dir = savedLang === "en" ? "ltr" : "rtl";
+      localStorage.setItem("app_lang", savedLang);
+      localStorage.setItem("lang", savedLang);
+      if (typeof applyAppLang === "function" && window._lastAppliedLang !== savedLang) {
+        window._lastAppliedLang = savedLang;
+        try { applyAppLang(savedLang); } catch (e) {}
+      }
+    }
+  }
+
+  // تطبيق الإعدادات المحفوظة فور فتح الصفحة
+  applySavedPrefsNow();
+  window.addEventListener("DOMContentLoaded", applySavedPrefsNow);
+
+  // مراقبة أي تغيير يقوم به المستخدم في الوضع الليلي وحفظه فوراً
+  const themeObserver = new MutationObserver(() => {
+    const isDarkNow = document.body.classList.contains("dark") ||
+      document.body.classList.contains("dark-mode") ||
+      document.body.classList.contains("dark-theme") ||
+      document.documentElement.getAttribute("data-theme") === "dark";
+    localStorage.setItem(THEME_KEY, isDarkNow ? "dark" : "light");
+    localStorage.setItem("dark_mode", isDarkNow ? "true" : "false");
+  });
+  themeObserver.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+
+  // ربط دوال تغيير اللغة وحفظ الاختيار فوراً
+  if (typeof setAppLang === "function") {
+    const _origSetLang = setAppLang;
+    setAppLang = function(lang) {
+      const clean = String(lang).toLowerCase().startsWith("en") ? "en" : "ar";
+      localStorage.setItem(LANG_KEY, clean);
+      localStorage.setItem("app_lang", clean);
+      localStorage.setItem("lang", clean);
+      window._lastAppliedLang = clean;
+      return _origSetLang(clean);
+    };
+  }
+
+  // التقاط النقر على أزرار تغيير اللغة أو الوضع الليلي في الإعدادات لحفظها فوراً
+  document.addEventListener("click", (e) => {
+    const target = e.target.closest("button, div, span, label, input");
+    if (!target) return;
+    const txt = (target.innerText || target.value || "").trim().toLowerCase();
+    if (txt === "english" || txt === "en" || txt === "الإنجليزية") {
+      localStorage.setItem(LANG_KEY, "en");
+      localStorage.setItem("app_lang", "en");
+    } else if (txt === "العربية" || txt === "عربي" || txt === "arabic" || txt === "ar") {
+      localStorage.setItem(LANG_KEY, "ar");
+      localStorage.setItem("app_lang", "ar");
+    }
+  }, true);
+})();
 
 </script>
 <!-- شريط تحديد الرسائل الاحترافي المطابق للصورة -->
@@ -3789,6 +4056,23 @@ if (typeof syncExtraLabelsWithLang === "function") {
 
     <!-- قائمة الرسائل المميزة -->
     <div id="starredMsgsList" style="flex:1;overflow-y:auto"></div>
+  </div>
+</div>
+<!-- شريط تحديد المحادثات العلوي المطابق للصورة -->
+<div id="chatSelectTopBar" style="display:none;position:fixed;top:0;left:0;right:0;height:58px;background:#075e54;color:#fff;z-index:999998;align-items:center;justify-content:space-between;padding:0 16px;box-shadow:0 2px 8px rgba(0,0,0,0.3)">
+  <div style="display:flex;align-items:center;gap:20px">
+    <button type="button" onclick="clearChatListSelection()" style="background:transparent;border:none;color:#fff;font-size:22px;cursor:pointer;padding:0">←</button>
+    <span id="selectedChatsCount" style="font-weight:bold;font-size:19px">1</span>
+  </div>
+  <div style="display:flex;align-items:center;gap:22px;position:relative">
+    <button type="button" onclick="pinSelectedChats()" title="Pin" style="background:transparent;border:none;color:#fff;font-size:20px;cursor:pointer">📌</button>
+    <button type="button" onclick="deleteSelectedChats()" title="Delete" style="background:transparent;border:none;color:#fff;font-size:20px;cursor:pointer">🗑️</button>
+    <button type="button" onclick="archiveSelectedChats()" title="Archive" style="background:transparent;border:none;color:#fff;font-size:20px;cursor:pointer">📥</button>
+    <button type="button" onclick="toggleChatSelDots()" title="More" style="background:transparent;border:none;color:#fff;font-size:22px;cursor:pointer;padding:0 4px">⋮</button>
+
+    <div id="chatSelDotsMenu" style="display:none;position:absolute;top:40px;right:0;background:#1f2c34;color:#e9edef;border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,0.4);min-width:150px;z-index:999999;overflow:hidden">
+      <div id="selectAllChatsMenuItem" onclick="selectAllChatsInList()" style="padding:13px 16px;font-size:14px;cursor:pointer">Select all</div>
+    </div>
   </div>
 </div>
 
