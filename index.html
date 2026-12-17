@@ -2989,8 +2989,8 @@ function syncExtraLabelsWithLang() {
 
   // 2. تحديث نصوص الشريط السفلي (الدردشات / الحالات / المكالمات)
     const navReplacements = isEnglish
-    ? { "الدردشات": "Chats", "المحادثات": "Chats", "التحديثات": "Updates", "الحالات": "Updates", "الحالة": "Updates", "المكالمات": "Calls" }
-    : { "Chats": "الدردشات", "Updates": "الحالة", "Status": "الحالة", "Calls": "المكالمات" };
+    ? { "الدردشات": "Chats", "المحادثات": "Chats", "التحديثات": "Status", "الحالات": "Status", "الحالة": "Status", "المكالمات": "Calls" }
+    : { "Chats": "الدردشات", "Status": "الحالة", "Status": "الحالة", "Calls": "المكالمات" };
 
 
   document.querySelectorAll("nav span, nav div, .bottom-nav span, .bottom-nav div, [id*='tab' i] span, [id*='nav' i] span").forEach(el => {
